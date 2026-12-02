@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:," />
+<title>Portfolio + Budget — Demo</title>
+<style>
+  :root{
+    --bg:#f4f5f2; --surface:#ffffff; --surface2:#eef0ea; --ink:#1a211c; --muted:#5c665e;
+    --line:#dde1d8; --navy:#17352e; --navy2:#1f4a3e; --accent:#0f766e; --accent-soft:#e0f0ec;
+    --amber:#b45309; --amber-soft:#fdf0dc; --blue:#1d4ed8; --blue-soft:#e3ebfd;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html{background:var(--bg)}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:ui-sans-system,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.45;-webkit-font-smoothing:antialiased}
+  button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+  .wrap{max-width:1080px;margin:0 auto;padding:20px 16px 56px}
+  /* header */
+  .demo-tag{display:inline-flex;align-items:center;gap:8px;background:var(--navy);color:#fff;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:7px 12px;border-radius:999px}
+  .demo-tag i{width:8px;height:8px;border-radius:50%;background:#7ee2c0;display:inline-block}
+  h1{font-family:Georgia,"Times New Roman",serif;font-weight:600;font-size:clamp(30px,5vw,46px);line-height:1.05;margin:16px 0 10px;letter-spacing:-.01em}
+  h1 em{font-style:italic;color:var(--navy2)}
+  .lede{font-size:17px;color:#333b35;max-width:720px;margin:0}
+  .lede strong{color:var(--ink)}
+  .howbox{margin-top:18px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .howbox h3{margin:0 0 4px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--navy)}
+  .howbox p{margin:0;font-size:14px;color:var(--muted)}
+  @media(max-width:700px){.howbox{grid-template-columns:1fr}}
+  /* stat strip */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}
+  @media(max-width:820px){.stats{grid-template-columns:repeat(2,1fr)}}
+  .stat{background:var(--navy);color:#fff;border-radius:var(--radius);padding:16px}
+  .stat.light{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+  .stat .k{font-size:12px;letter-spacing:.07em;text-transform:uppercase;opacity:.75;font-weight:700}
+  .stat .v{font-size:26px;font-weight:800;letter-spacing:-.02em;margin-top:4px;font-variant-numeric:tabular-nums}
+  .stat .s{font-size:13px;opacity:.85;margin-top:2px}
+  .stat .s b{font-weight:700}
+  /* tabs */
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 16px;position:sticky;top:0;background:var(--bg);padding:10px 0;z-index:5}
+  .tab{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:700;font-size:15px;padding:10px 18px;border-radius:999px;cursor:pointer;min-height:44px}
+  .tab[aria-selected="true"]{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .panel{display:none}.panel.active{display:block}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+  .card + .card{margin-top:14px}
+  .card h2{font-family:Georgia,serif;font-size:22px;margin:0 0 4px;font-weight:600}
+  .card h2 + p.sub{color:var(--muted);margin:0 0 14px;font-size:14px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:760px){.grid2{grid-template-columns:1fr}}
+  /* allocation bars */
+  .alloc-row{display:grid;grid-template-columns:110px 1fr 86px;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+  .alloc-row:last-child{border-bottom:none}
+  .bar{height:10px;background:var(--surface2);border-radius:99px;overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:99px}
+  .num{font-variant-numeric:tabular-nums;text-align:right;font-weight:600}
+  /* tables */
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th{text-align:left;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding:8px 8px;border-bottom:2px solid var(--line)}
+  td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  tr:last-child td{border-bottom:none}
+  td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+  .ticker{font-weight:800}
+  .pill{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}
+  .pill.under{background:var(--accent-soft);color:#0b5c54}
+  .pill.over{background:var(--amber-soft);color:#8a3d06}
+  .pill.info{background:var(--blue-soft);color:#173f9e}
+  .pill.neutral{background:var(--surface2);color:#3d4740}
+  /* sinking funds */
+  .funds{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  @media(max-width:900px){.funds{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:560px){.funds{grid-template-columns:1fr}}
+  .fund{border:1px solid var(--line);border-radius:12px;padding:16px;background:#fcfdfb}
+  .fund .top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+  .fund h3{margin:0;font-size:16px}
+  .fund .amt{font-size:22px;font-weight:800;margin:8px 0 2px;font-variant-numeric:tabular-nums}
+  .fund .of{color:var(--muted);font-size:13px}
+  .fund .meta{font-size:13px;color:var(--muted);margin-top:8px}
+  .fund .bar{margin-top:10px;height:9px}
+  /* month switch */
+  .months{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .mbtn{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 16px;font-weight:700;cursor:pointer;min-height:40px}
+  .mbtn[aria-pressed="true"]{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .big-spend{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-end}
+  .big-spend .n{font-size:40px;font-weight:800;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+  .cat-row{display:grid;grid-template-columns:150px 1fr 78px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+  .cat-row:last-child{border-bottom:none}
+  @media(max-width:520px){.cat-row{grid-template-columns:110px 1fr 64px}}
+  /* txn */
+  .txn{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:14px}
+  .txn:last-child{border-bottom:none}
+  .txn .d{color:var(--muted);font-size:13px}
+  .txn .a{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .callout{background:var(--accent-soft);border-radius:12px;padding:16px 18px;font-size:15px}
+  .callout b{color:#0b4f49}
+  .callout.amber{background:var(--amber-soft)} .callout.amber b{color:#7c3a06}
+  .flow{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  @media(max-width:820px){.flow{grid-template-columns:repeat(2,1fr)}}
+  .flow .cell{background:var(--surface2);border-radius:12px;padding:14px}
+  .flow .cell .k{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  .flow .cell .v{font-size:22px;font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums}
+  footer{margin-top:28px;color:var(--muted);font-size:13px;line-height:1.6}
+  footer .card{font-size:14px;color:var(--ink)}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:8px}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .dot{width:10px;height:10px;border-radius:3px;display:inline-block}
+  a{color:var(--navy2);font-weight:600}
+  .sr{position:absolute;left:-9999px}
+  @media(max-width:640px){
+    table{font-size:13px}
+    th,td{padding:8px 5px}
+    .pill{white-space:normal;font-size:11px;line-height:1.3}
+    .extra{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <span class="demo-tag"><i></i> Live demo · Sample data only</span>
+  <h1>Your money, in one place — <em>built for you, not sold to you.</em></h1>
+  <p class="lede">This is a working demo of a personal finance app that was <strong>built with AI help, feature by feature</strong> — a portfolio view and a budget view in a single page. No subscription, no account, no bank login. Every number below is fictional sample data for a made-up household, so you can click around and see how it feels.</p>
+
+  <div class="howbox">
+    <div><h3>1 · The shell</h3><p>Accounts, holdings, and transactions — the same core you'd get from any brokerage dashboard, across every account at once.</p></div>
+    <div><h3>2 · The budget layer</h3><p>Sinking funds and rollover targets added on top, because that's what this household actually needed. Ask for different features, get a different app.</p></div>
+    <div><h3>3 · The point</h3><p>You don't have to shop for an app that almost fits. Describe what you want, in plain words, and have it built.</p></div>
+  </div>
+
+  <div class="stats" aria-label="Household summary">
+    <div class="stat"><div class="k">Net worth</div><div class="v">$969,360</div><div class="s"><b>▲ +$18,240</b> this month · assets minus mortgage &amp; cards</div></div>
+    <div class="stat light"><div class="k">Invested</div><div class="v">$1,102,350</div><div class="s">Across 6 investment accounts</div></div>
+    <div class="stat light"><div class="k">Cash &amp; bank</div><div class="v">$182,250</div><div class="s">Checking, savings &amp; EU account</div></div>
+    <div class="stat light"><div class="k">Spending target</div><div class="v">$8,000<span style="font-size:15px;font-weight:600">/mo</span></div><div class="s">Average so far this year: <b>$7,940/mo</b></div></div>
+  </div>
+
+  <nav class="tabs" role="tablist" aria-label="Demo sections">
+    <button class="tab" role="tab" aria-selected="true" data-tab="overview">Overview</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="portfolio">Portfolio</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="budget">Budget &amp; Sinking Funds</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="bigpicture">Big Picture</button>
+  </nav>
+
+  <!-- ============ OVERVIEW ============ -->
+  <section class="panel active" id="panel-overview" role="tabpanel">
+    <div class="grid2">
+      <div class="card">
+        <h2>Where the money is</h2>
+        <p class="sub">Every account in one view — retirement, taxable, college, and cash.</p>
+        <div class="alloc-row"><span>US stocks</span><div class="bar"><i style="width:52%;background:#17352e"></i></div><span class="num">$571,400</span></div>
+        <div class="alloc-row"><span>Intl. stocks</span><div class="bar"><i style="width:21%;background:#2f7d6b"></i></div><span class="num">$228,900</span></div>
+        <div class="alloc-row"><span>Bonds</span><div class="bar"><i style="width:19%;background:#7aa79b"></i></div><span class="num">$211,050</span></div>
+        <div class="alloc-row"><span>Cash</span><div class="bar"><i style="width:14%;background:#b45309"></i></div><span class="num">$182,250</span></div>
+        <div class="alloc-row"><span>529 college</span><div class="bar"><i style="width:8%;background:#1d4ed8"></i></div><span class="num">$91,000</span></div>
+        <div class="legend"><span><i class="dot" style="background:#17352e"></i>Investments</span><span><i class="dot" style="background:#b45309"></i>Cash</span><span><i class="dot" style="background:#1d4ed8"></i>College</span></div>
+      </div>
+      <div class="card">
+        <h2>January at a glance</h2>
+        <p class="sub">Spending, saving, and investing — kept separate on purpose.</p>
+        <div class="alloc-row"><span>Spending</span><div class="bar"><i style="width:62%;background:#17352e"></i></div><span class="num">$6,180</span></div>
+        <div class="alloc-row"><span>To investments ↓</span><div class="bar"><i style="width:88%;background:#1d4ed8"></i></div><span class="num">$11,240</span></div>
+        <div class="alloc-row"><span>To sinking funds</span><div class="bar"><i style="width:18%;background:#b45309"></i></div><span class="num">$1,425</span></div>
+        <p style="font-size:14px;color:var(--muted);margin:14px 0 0">Money moved into a 401(k), Roth IRA, 529, or brokerage shows as a <strong style="color:var(--ink)">transfer</strong> — never as “spending.” That's the difference between feeling broke and seeing you're actually saving.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Net worth — last 12 months</h2>
+      <p class="sub">Sample trend. Steady contributions matter more than any single month's market move.</p>
+      <svg viewBox="0 0 720 190" width="100%" role="img" aria-label="Line chart of net worth rising from about 812 thousand to 969 thousand dollars over 12 months" style="display:block">
+        <line x1="40" y1="20" x2="40" y2="160" stroke="#dde1d8"/><line x1="40" y1="160" x2="700" y2="160" stroke="#dde1d8"/>
+        <line x1="40" y1="90" x2="700" y2="90" stroke="#eef0ea"/>
+        <polyline fill="none" stroke="#17352e" stroke-width="3" stroke-linejoin="round" points="40,138 100,130 160,134 220,118 280,122 340,104 400,110 460,88 520,80 580,66 640,52 700,34"/>
+        <circle cx="700" cy="34" r="5" fill="#17352e"/>
+        <text x="44" y="178" font-size="12" fill="#5c665e">Feb</text><text x="330" y="178" font-size="12" fill="#5c665e">Jul</text><text x="648" y="178" font-size="12" fill="#5c665e">Jan</text>
+        <text x="596" y="24" font-size="13" font-weight="700" fill="#17352e">$969,360</text>
+        <text x="44" y="128" font-size="12" fill="#5c665e">$812K</text>
+      </svg>
+    </div>
+  </section>
+
+  <!-- ============ PORTFOLIO ============ -->
+  <section class="panel" id="panel-portfolio" role="tabpanel">
+    <div class="card">
+      <h2>Accounts</h2>
+      <p class="sub">The common brokerage shell: every account, its balance, and what it's for. Sample accounts for a two-income household.</p>
+      <div style="overflow-x:auto">
+      <table>
+        <thead><tr><th>Account</th><th>Type</th><th class="r">Balance</th><th class="r">Change (mo.)</th></tr></thead>
+        <tbody>
+          <tr><td><strong>401(k) — Partner A</strong></td><td>Retirement</td><td class="r">$412,800</td><td class="r">▲ +$6,120</td></tr>
+          <tr><td><strong>401(k) — Partner B</strong></td><td>Retirement</td><td class="r">$356,400</td><td class="r">▲ +$5,040</td></tr>
+          <tr><td><strong>Roth IRAs (×2)</strong></td><td>Retirement</td><td class="r">$148,650</td><td class="r">▲ +$1,980</td></tr>
+          <tr><td><strong>Taxable brokerage</strong></td><td>Investing</td><td class="r">$184,500</td><td class="r">▲ +$2,610</td></tr>
+          <tr><td><strong>529 — Child 1 &amp; Child 2</strong></td><td>College</td><td class="r">$91,000</td><td class="r">▲ +$900</td></tr>
+          <tr><td><strong>High-yield savings</strong></td><td>Cash</td><td class="r">$96,400</td><td class="r">▲ +$340</td></tr>
+          <tr><td><strong>Checking</strong></td><td>Cash</td><td class="r">$18,650</td><td class="r">▼ −$420</td></tr>
+          <tr><td><strong>EU bank account</strong></td><td>Cash · €</td><td class="r">€12,400 <span style="color:var(--muted)">(≈ $13,350)</span></td><td class="r">— $0</td></tr>
+          <tr><td><strong>Credit cards (×2)</strong></td><td>Paid in full monthly</td><td class="r">−$3,240</td><td class="r">—</td></tr>
+          <tr><td><strong>Mortgage</strong></td><td>Only long-term debt</td><td class="r">−$312,000</td><td class="r">▼ Balance falling</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p style="font-size:13px;color:var(--muted);margin:12px 0 0">Note: cards are used for rewards and paid in full, so they appear as a small working balance, not as spending twice. Mortgage balance is tracked separately in the full version.</p>
+    </div>
+
+    <div class="card">
+      <h2>Holdings vs. target</h2>
+      <p class="sub">Set a target mix once. The app shows drift in plain words — <strong>Above / Below</strong> with arrows — so you can rebalance with new contributions instead of selling.</p>
+      <div style="overflow-x:auto">
+      <table>
+        <thead><tr><th>Holding</th><th class="r">Value</th><th class="r">Actual</th><th class="r">Target</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td><span class="ticker">VTI</span> · US total market</td><td class="r">$498,200</td><td class="r">45.2%</td><td class="r">45%</td><td><span class="pill neutral">● On target</span></td></tr>
+          <tr><td><span class="ticker">VXUS</span> · International</td><td class="r">$228,900</td><td class="r">20.8%</td><td class="r">20%</td><td><span class="pill info">▲ Slightly above</span></td></tr>
+          <tr><td><span class="ticker">BND</span> · US bonds</td><td class="r">$164,250</td><td class="r">14.9%</td><td class="r">18%</td><td><span class="pill over">▼ Below<span class="extra"> — direct new money here</span></span></td></tr>
+          <tr><td><span class="ticker">VGSH</span> · Short-term Treasuries</td><td class="r">$46,800</td><td class="r">4.2%</td><td class="r">5%</td><td><span class="pill neutral">● Close enough</span></td></tr>
+          <tr><td><span class="ticker">529 funds</span> · Age-based</td><td class="r">$91,000</td><td class="r">—</td><td class="r">—</td><td><span class="pill neutral">Auto-managed</span></td></tr>
+          <tr><td><span class="ticker">Cash / money market</span></td><td class="r">$73,200</td><td class="r">6.6%</td><td class="r">5%</td><td><span class="pill info">▲ Slightly above</span></td></tr>
+        </tbody>
+      </table>
+      </div>
+      <div class="callout" style="margin-top:14px"><b>Suggested next contribution:</b> put the next $3,400 of new money into <b>BND</b>. That alone brings bonds back inside the target band — no selling, no taxable event.</div>
+    </div>
+
+    <div class="card">
+      <h2>Recent activity</h2>
+      <p class="sub">Contributions, dividends, and buys — one list across all accounts.</p>
+      <div class="txn"><div>401(k) contribution — Partner A <div class="d">Jan 15 · Payroll</div></div><span class="a">+$2,875</span></div>
+      <div class="txn"><div>401(k) contribution — Partner B <div class="d">Jan 15 · Payroll</div></div><span class="a">+$2,540</span></div>
+      <div class="txn"><div>Backdoor Roth IRA — annual <div class="d">Jan 6 · Transfer, not spending</div></div><span class="a">$8,000</span></div>
+      <div class="txn"><div>Buy VTI — taxable brokerage <div class="d">Jan 10</div></div><span class="a">$2,500</span></div>
+      <div class="txn"><div>529 contribution <div class="d">Jan 5 · Transfer, not spending</div></div><span class="a">$1,000</span></div>
+      <div class="txn"><div>Dividends reinvested <div class="d">Dec 28</div></div><span class="a">+$1,184</span></div>
+    </div>
+  </section>
+
+  <!-- ============ BUDGET ============ -->
+  <section class="panel" id="panel-budget" role="tabpanel">
+    <div class="card">
+      <h2>Spending vs. the $8,000 target</h2>
+      <p class="sub">Not zero-based. No job assigned to every dollar. One monthly target, and unused room <strong>rolls over</strong> — so a quiet month builds the cushion for a loud one.</p>
+      <div class="months" role="group" aria-label="Choose month">
+        <button class="mbtn" data-month="oct" aria-pressed="false">October</button>
+        <button class="mbtn" data-month="nov" aria-pressed="false">November</button>
+        <button class="mbtn" data-month="dec" aria-pressed="false">December</button>
+        <button class="mbtn" data-month="jan" aria-pressed="true">January</button>
+      </div>
+      <div class="big-spend">
+        <div><div style="font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)" id="m-label">January spending</div><div class="n" id="m-spend">$6,180</div></div>
+        <div id="m-pill"><span class="pill under">▼ Under target by $1,820</span></div>
+        <div style="font-size:14px;color:var(--muted);max-width:300px" id="m-note">A quiet month. The $1,820 of unused room rolls forward into the cushion.</div>
+      </div>
+      <div class="bar" style="margin-top:16px;height:12px"><i id="m-bar" style="width:77%;background:#17352e"></i></div>
+      <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-top:6px"><span>Rollover cushion: <strong style="color:var(--ink)" id="m-cushion">$3,940</strong></span><span>Target $8,000 / month</span></div>
+    </div>
+
+    <div class="card">
+      <h2>Sinking funds</h2>
+      <p class="sub">The whole reason this budget exists. Big, predictable bills stop being surprises — a small amount is set aside every month, and the fund is simply <em>ready</em> when the bill lands.</p>
+      <div class="funds">
+        <div class="fund"><div class="top"><h3>Car &amp; home insurance</h3><span class="pill under">✓ Ready</span></div><div class="amt">$2,400</div><div class="of">of $2,400 annual premium</div><div class="bar"><i style="width:100%;background:#0f766e"></i></div><div class="meta">Sets aside $200/mo · Renews in March</div></div>
+        <div class="fund"><div class="top"><h3>Christmas &amp; gifts</h3><span class="pill info">● Building</span></div><div class="amt">$300</div><div class="of">of $1,800 by December</div><div class="bar"><i style="width:17%;background:#1d4ed8"></i></div><div class="meta">Sets aside $150/mo · Restarted in January</div></div>
+        <div class="fund"><div class="top"><h3>Car registration &amp; tax</h3><span class="pill info">● Building</span></div><div class="amt">$525</div><div class="of">of $900</div><div class="bar"><i style="width:58%;background:#1d4ed8"></i></div><div class="meta">Sets aside $75/mo · Due in August</div></div>
+        <div class="fund"><div class="top"><h3>Europe flights</h3><span class="pill info">● Building</span></div><div class="amt">$3,500</div><div class="of">of $6,000 summer trip</div><div class="bar"><i style="width:58%;background:#1d4ed8"></i></div><div class="meta">Sets aside $500/mo · Book in spring, fly in summer</div></div>
+        <div class="fund"><div class="top"><h3>Seasonal home costs</h3><span class="pill under">✓ Covered</span></div><div class="amt">$1,150</div><div class="of">Pool, hosting &amp; winter gas buffer</div><div class="bar"><i style="width:82%;background:#0f766e"></i></div><div class="meta">Sets aside $175/mo · Spikes in summer &amp; winter</div></div>
+        <div class="fund"><div class="top"><h3>Car repairs</h3><span class="pill neutral">● Building</span></div><div class="amt">$1,900</div><div class="of">of $3,000 buffer</div><div class="bar"><i style="width:63%;background:#5c665e"></i></div><div class="meta">Sets aside $150/mo · No due date — just ready</div></div>
+      </div>
+      <div class="callout amber" style="margin-top:14px"><b>December, before sinking funds:</b> Christmas + insurance + flight booking landed in the same month and the household “felt broke.” <b>With sinking funds:</b> December spending still shows $11,640 — but $4,900 of it was already set aside, month by month. Nothing was a surprise.</div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h2>January by category</h2>
+        <p class="sub">As granular as you want — down to a single line for alcohol.</p>
+        <div id="cat-list">
+          <div class="cat-row"><span>Mortgage</span><div class="bar"><i style="width:100%;background:#17352e"></i></div><span class="num">$2,840</span></div>
+          <div class="cat-row"><span>Groceries</span><div class="bar"><i style="width:32%;background:#2f7d6b"></i></div><span class="num">$912</span></div>
+          <div class="cat-row"><span>Utilities</span><div class="bar"><i style="width:16%;background:#2f7d6b"></i></div><span class="num">$438</span></div>
+          <div class="cat-row"><span>Dining out</span><div class="bar"><i style="width:13%;background:#2f7d6b"></i></div><span class="num">$386</span></div>
+          <div class="cat-row"><span>Transport</span><div class="bar"><i style="width:10%;background:#2f7d6b"></i></div><span class="num">$274</span></div>
+          <div class="cat-row"><span>Health &amp; fitness</span><div class="bar"><i style="width:8%;background:#2f7d6b"></i></div><span class="num">$218</span></div>
+          <div class="cat-row"><span>Alcohol</span><div class="bar"><i style="width:4%;background:#b45309"></i></div><span class="num">$96</span></div>
+          <div class="cat-row"><span>Everything else</span><div class="bar"><i style="width:36%;background:#7aa79b"></i></div><span class="num">$1,016</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Recent transactions</h2>
+        <p class="sub">Tap-to-categorize in the real version. Notice the labels: transfers are marked, so they never inflate “spending.”</p>
+        <div class="txn"><div>Grocery store <div class="d">Jan 28 · Groceries</div></div><span class="a">−$142</span></div>
+        <div class="txn"><div>Transfer → Taxable brokerage <div class="d">Jan 27 · <span class="pill info">Transfer · not spending</span></div></div><span class="a">$2,500</span></div>
+        <div class="txn"><div>Wine shop <div class="d">Jan 25 · Alcohol</div></div><span class="a">−$48</span></div>
+        <div class="txn"><div>Gas utility — winter bill <div class="d">Jan 22 · Utilities · paid partly from Seasonal fund</div></div><span class="a">−$186</span></div>
+        <div class="txn"><div>Transfer → 529 <div class="d">Jan 20 · <span class="pill info">Transfer · not spending</span></div></div><span class="a">$500</span></div>
+        <div class="txn"><div>Restaurant <div class="d">Jan 18 · Dining out</div></div><span class="a">−$87</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ BIG PICTURE ============ -->
+  <section class="panel" id="panel-bigpicture" role="tabpanel">
+    <div class="card">
+      <h2>The year, honestly</h2>
+      <p class="sub">Paychecks look small when most pay goes straight into retirement accounts. This view puts it back together — what came in, what was invested, what was actually spent.</p>
+      <div class="flow">
+        <div class="cell"><div class="k">Gross income (sample)</div><div class="v">$430,000</div><div style="font-size:13px;color:var(--muted)">Two incomes, combined</div></div>
+        <div class="cell"><div class="k">Into retirement &amp; college</div><div class="v">$124,300</div><div style="font-size:13px;color:var(--muted)">401(k)s, Roth IRAs, 529s — as transfers</div></div>
+        <div class="cell"><div class="k">Into taxable investing</div><div class="v">$31,200</div><div style="font-size:13px;color:var(--muted)">Brokerage contributions</div></div>
+        <div class="cell"><div class="k">Actually spent</div><div class="v">≈ $95,300</div><div style="font-size:13px;color:var(--muted)">Average $7,940/mo vs. $8,000 target</div></div>
+      </div>
+      <div class="callout" style="margin-top:14px">That's the sentence a take-home-pay budget can never show you: <b>“We put over $155,000 into investments this year, and our average monthly spend was still right around $8,000.”</b></div>
+    </div>
+
+    <div class="card">
+      <h2>Monthly spending — last 12 months</h2>
+      <p class="sub">Some months are $5,000, some are $12,000. The average is what matters — and the sinking funds are why the $12,000 months don't hurt.</p>
+      <svg viewBox="0 0 720 220" width="100%" role="img" aria-label="Bar chart of monthly spending ranging from about 5400 to 11640 dollars, with a dashed line at the 8000 dollar target" style="display:block">
+        <line x1="30" y1="52" x2="700" y2="52" stroke="#b45309" stroke-width="2" stroke-dasharray="6 5"/>
+        <text x="560" y="44" font-size="12" font-weight="700" fill="#b45309">Target $8,000</text>
+        <g fill="#17352e">
+          <rect x="45" y="82" width="36" height="108" rx="4"/><rect x="100" y="94" width="36" height="96" rx="4"/><rect x="155" y="70" width="36" height="120" rx="4"/><rect x="210" y="100" width="36" height="90" rx="4"/><rect x="265" y="62" width="36" height="128" rx="4"/><rect x="320" y="90" width="36" height="100" rx="4"/><rect x="375" y="104" width="36" height="86" rx="4"/><rect x="430" y="76" width="36" height="114" rx="4"/><rect x="485" y="96" width="36" height="94" rx="4"/><rect x="540" y="86" width="36" height="104" rx="4"/><rect x="595" y="34" width="36" height="156" rx="4" fill="#b45309"/><rect x="650" y="100" width="36" height="90" rx="4"/>
+        </g>
+        <g font-size="11" fill="#5c665e" text-anchor="middle">
+          <text x="63" y="206">Feb</text><text x="118" y="206">Mar</text><text x="173" y="206">Apr</text><text x="228" y="206">May</text><text x="283" y="206">Jun</text><text x="338" y="206">Jul</text><text x="393" y="206">Aug</text><text x="448" y="206">Sep</text><text x="503" y="206">Oct</text><text x="558" y="206">Nov</text><text x="613" y="206">Dec</text><text x="668" y="206">Jan</text>
+        </g>
+        <text x="613" y="26" font-size="12" font-weight="700" fill="#8a3d06" text-anchor="middle">Dec $11,640</text>
+      </svg>
+      <p style="font-size:14px;color:var(--muted);margin:6px 0 0">December spikes — gifts, insurance, booking summer flights. In this app it's a tall bar, not a crisis: $4,900 of it came out of sinking funds that had been filling all year.</p>
+    </div>
+
+    <div class="card">
+      <h2>What this demo leaves out — on purpose</h2>
+      <p class="sub" style="margin-bottom:10px">A real personal version grows only the parts its owner uses. This public demo keeps the broadly useful core and drops the rest:</p>
+      <div class="grid2" style="gap:8px 24px">
+        <div>
+          <p style="margin:6px 0;font-size:15px"><strong>Kept:</strong> accounts &amp; balances · holdings vs. target · transactions · sinking funds · rollover spending target · category tracking · transfers kept separate from spending · net worth &amp; the annual big picture.</p>
+        </div>
+        <div>
+          <p style="margin:6px 0;font-size:15px"><strong>Not in the demo:</strong> bank sync and logins · tax-lot and audit detail · margin math · data migration tools · settings for one person's specific accounts. Useful to one household, noise to everyone else.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="card">
+      <strong>How an app like this gets made:</strong> you describe what you want in plain language — “show all my accounts in one place, let me set aside money each month for annual bills, don't count transfers to investments as spending, show me the yearly total” — and an AI assistant builds it, one feature at a time, changing anything you don't like. This demo is a single web page with fictional sample data and no connection to any bank or brokerage. Your own version would use your accounts, your categories, and your numbers — and it costs nothing per month, because it's yours.
+    </div>
+    <p style="margin-top:14px">Portfolio + Budget Demo · All figures are fictional sample data for illustration. Nothing here is financial advice, and no real person's accounts or holdings are shown.</p>
+  </footer>
+</div>
+
+<script>
+(function(){
+  var tabs=document.querySelectorAll('.tab');
+  tabs.forEach(function(t){
+    t.addEventListener('click',function(){
+      tabs.forEach(function(x){x.setAttribute('aria-selected','false')});
+      t.setAttribute('aria-selected','true');
+      document.querySelectorAll('.panel').forEach(function(p){p.classList.remove('active')});
+      document.getElementById('panel-'+t.getAttribute('data-tab')).classList.add('active');
+      window.scrollTo({top:0,behavior:'smooth'});
+    });
+  });
+  var months={
+    oct:{label:'October spending',spend:'$7,310',pct:91,pill:'<span class="pill under">▼ Under target by $690</span>',note:'A normal month. Unused room rolls forward into the cushion.',cushion:'$2,120'},
+    nov:{label:'November spending',spend:'$7,860',pct:98,pill:'<span class="pill under">▼ Under target by $140</span>',note:'Hosting costs rose — partly covered by the Seasonal fund, so the month still landed under target.',cushion:'$2,260'},
+    dec:{label:'December spending',spend:'$11,640',pct:100,pill:'<span class="pill over">▲ Over target by $3,640 — planned</span>',note:'Christmas, insurance, and summer flight booking. $4,900 came from sinking funds filled all year — the rollover cushion covers the rest.',cushion:'$2,120'},
+    jan:{label:'January spending',spend:'$6,180',pct:77,pill:'<span class="pill under">▼ Under target by $1,820</span>',note:'A quiet month. The $1,820 of unused room rolls forward into the cushion.',cushion:'$3,940'}
+  };
+  var btns=document.querySelectorAll('.mbtn');
+  btns.forEach(function(b){
+    b.addEventListener('click',function(){
+      btns.forEach(function(x){x.setAttribute('aria-pressed','false')});
+      b.setAttribute('aria-pressed','true');
+      var d=months[b.getAttribute('data-month')]; if(!d) return;
+      document.getElementById('m-label').textContent=d.label;
+      document.getElementById('m-spend').textContent=d.spend;
+      document.getElementById('m-pill').innerHTML=d.pill;
+      document.getElementById('m-note').textContent=d.note;
+      document.getElementById('m-cushion').textContent=d.cushion;
+      document.getElementById('m-bar').style.width=d.pct+'%';
+      document.getElementById('m-bar').style.background = d.pct>=100 ? '#b45309' : '#17352e';
+    });
+  });
+})();
+</script>
+</body>
+</html>
