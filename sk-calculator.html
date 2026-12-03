@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Calculator</title>
+<style>
+  * { box-sizing: border-box; }
+  body { background: #121212; color: #eee; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 16px; }
+  h1 { font-size: 28px; margin: 4px auto 2px; max-width: 420px; }
+  .sub { color: #aaa; font-size: 15px; margin: 0 auto 16px; max-width: 420px; }
+  .calc-display { background: #000; color: #eee; border: 1px solid #333; border-radius: 10px; font-size: 36px; text-align: right; padding: 14px 16px; margin: 0 auto 14px; max-width: 420px; min-height: 70px; overflow: hidden; word-break: break-all; }
+  .calc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; max-width: 420px; margin: 0 auto; width: 100%; }
+  .calc-btn { background: #1e1e1e; color: #eee; border: 1px solid #333; border-radius: 10px; font-size: 28px; font-weight: 700; padding: 18px 0; cursor: pointer; touch-action: manipulation; }
+  .calc-btn.op { background: #2e7d5b; border-color: #2e7d5b; color: #fff; }
+  .calc-btn.fn { background: #333a44; border-color: #333a44; color: #fff; }
+  .calc-btn.eq { background: #52a5e0; border-color: #52a5e0; color: #fff; }
+  .calc-btn:active { filter: brightness(1.25); }
+</style>
+</head>
+<body>
+<script>
+(function () {
+  try {
+    if (new URLSearchParams(location.search).get('from') !== 'index') return;
+    var b = document.createElement('a');
+    b.href = 'index.html';
+    b.textContent = '\u2190 Index';
+    b.style.cssText = 'position:fixed;top:8px;left:8px;z-index:9999;background:#1e1e1e;color:#eee;border:1px solid #444;border-radius:6px;padding:6px 10px;font:14px sans-serif;text-decoration:none;';
+    document.body.insertBefore(b, document.body.firstChild);
+  } catch (e) {}
+})();
+</script>
+
+<h1>Calculator</h1>
+<div class="sub">Four functions plus powers, roots and parentheses.</div>
+<div class="calc-display" id="calc-display">0</div>
+<div class="calc-grid" id="calc-grid"></div>
+
+<script id="sk-logic">
+// Calculator: full-expression evaluation with proper precedence.
+// Pure logic (evalToks, fmtNum) + a small state machine (SKC.press).
+// No personal info. Works standalone in any browser.
+
+function fmtNum(v) {
+  if (!isFinite(v)) return 'Error';
+  var r = Math.round(v * 1e10) / 1e10;
+  if (r === 0) r = 0;
+  return String(r);
+}
+
+// Evaluate a token list. Tokens: {k:'num',v} {k:'op',v:'+'|'-'|'*'|'/'|'^'} {k:'lp'} {k:'rp'}
+// Returns {ok:true, v} or {ok:false, err:'div0'|'unbalanced'|'incomplete'|'overflow'}.
+function evalToks(toks) {
+  var i = 0;
+  function peek() { return toks[i]; }
+  function parseE() {
+    var v = parseT();
+    while (i < toks.length && peek().k === 'op' && (peek().v === '+' || peek().v === '-')) {
+      var op = toks[i++].v;
+      var rhs = parseT();
+      v = op === '+' ? v + rhs : v - rhs;
+    }
+    return v;
+  }
+  function parseT() {
+    var v = parseF();
+    while (i < toks.length && peek().k === 'op' && (peek().v === '*' || peek().v === '/')) {
+      var op = toks[i++].v;
+      var rhs = parseF();
+      if (op === '/') {
+        if (rhs === 0) throw new Error('div0');
+        v = v / rhs;
+      } else v = v * rhs;
+    }
+    return v;
+  }
+  function parseF() {
+    var base = parseP();
+    if (i < toks.length && peek().k === 'op' && peek().v === '^') {
+      i++;
+      var exp = parseF(); // right-associative: 2^3^2 = 2^(3^2)
+      var r = Math.pow(base, exp);
+      if (!isFinite(r)) throw new Error('overflow');
+      return r;
+    }
+    return base;
+  }
+  function parseP() {
+    var t = toks[i];
+    if (!t) throw new Error('incomplete');
+    if (t.k === 'op' && t.v === '-') { i++; return -parseP(); }
+    if (t.k === 'num') { i++; return t.v; }
+    if (t.k === 'lp') {
+      i++;
+      var v = parseE();
+      if (!toks[i] || toks[i].k !== 'rp') throw new Error('unbalanced');
+      i++;
+      return v;
+    }
+    throw new Error('incomplete');
+  }
+  try {
+    if (!toks.length) return { ok: false, err: 'incomplete' };
+    var v = parseE();
+    if (i !== toks.length) throw new Error('incomplete');
+    if (!isFinite(v)) throw new Error('overflow');
+    return { ok: true, v: Math.round(v * 1e10) / 1e10 };
+  } catch (e) {
+    return { ok: false, err: e.message || 'error' };
+  }
+}
+
+var SKC = (function () {
+  var toks = [];
+  var typing = false;   // last token is a number still being typed
+  var afterEq = false;
+  var err = null;
+  var openParens = 0;
+  var eqText = null;
+  var lastResult = null;
+
+  function last() { return toks.length ? toks[toks.length - 1] : null; }
+  function dispTok(t) {
+    if (t.k === 'num') return t.d;
+    if (t.k === 'op') return t.v === '*' ? '×' : (t.v === '/' ? '÷' : t.v);
+    return t.k === 'lp' ? '(' : ')';
+  }
+  function joinDisp(list) {
+    var s = '';
+    for (var i = 0; i < list.length; i++) {
+      var d = dispTok(list[i]);
+      if (i === 0) { s = d; continue; }
+      if (list[i - 1].k === 'lp' || list[i].k === 'rp') s += d;
+      else s += ' ' + d;
+    }
+    return s;
+  }
+  function display() {
+    if (!toks.length) return '0';
+    return joinDisp(toks);
+  }
+  function render() {
+    if (typeof document === 'undefined') return;
+    var el = document.getElementById('calc-display');
+    if (!el) return;
+    if (err) { el.textContent = 'Error — ' + err; return; }
+    if (afterEq && eqText !== null) { el.textContent = eqText + ' = ' + lastResult; return; }
+    el.textContent = display();
+  }
+  function setErr(msg) { err = msg; afterEq = false; typing = false; eqText = null; render(); }
+  function reset() {
+    toks = []; typing = false; afterEq = false; err = null; openParens = 0; eqText = null; lastResult = null;
+    render();
+  }
+  function commitNumber() {
+    if (!typing) return;
+    var t = last();
+    if (!t || t.k !== 'num') { typing = false; return; }
+    if (t.d === '-') { t.d = '0'; t.v = 0; }
+    else { t.v = parseFloat(t.d); if (!isFinite(t.v)) { t.v = 0; t.d = '0'; } }
+    typing = false;
+  }
+
+  function digit(d) {
+    if (afterEq) { toks = []; afterEq = false; eqText = null; }
+    if (typing) {
+      var t = last();
+      var digits = t.d.replace(/[^0-9]/g, '').length;
+      if (digits >= 12) return;
+      if (t.d === '0') t.d = d;
+      else if (t.d === '-0') t.d = '-' + d;
+      else t.d += d;
+      t.v = parseFloat(t.d);
+    } else {
+      var lt = last();
+      if (lt && (lt.k === 'num' || lt.k === 'rp')) toks.push({ k: 'op', v: '*' });
+      toks.push({ k: 'num', v: parseFloat(d), d: d });
+      typing = true;
+    }
+  }
+  function dot() {
+    if (afterEq) { toks = []; afterEq = false; eqText = null; }
+    if (typing) {
+      var t = last();
+      if (t.d === '-') { t.d = '-0.'; t.v = 0; }
+      else if (t.d.indexOf('.') < 0) { t.d += '.'; t.v = parseFloat(t.d); }
+    } else {
+      var lt = last();
+      if (lt && (lt.k === 'num' || lt.k === 'rp')) toks.push({ k: 'op', v: '*' });
+      toks.push({ k: 'num', v: 0, d: '0.' });
+      typing = true;
+    }
+  }
+  function binaryOp(op) {
+    if (afterEq) { afterEq = false; eqText = null; }
+    if (!toks.length) {
+      if (op === '-') { toks.push({ k: 'num', v: 0, d: '-' }); typing = true; }
+      return;
+    }
+    if (typing) commitNumber();
+    var t = last();
+    if (t.k === 'op') {
+      if (op === '-') { toks.push({ k: 'num', v: 0, d: '-' }); typing = true; }
+      else t.v = op;
+      return;
+    }
+    if (t.k === 'lp') {
+      if (op === '-') { toks.push({ k: 'num', v: 0, d: '-' }); typing = true; }
+      return;
+    }
+    toks.push({ k: 'op', v: op });
+  }
+  function openParen() {
+    if (afterEq) { toks = []; afterEq = false; eqText = null; }
+    if (typing) {
+      var t = last();
+      if (t.d === '-') {
+        toks.pop(); typing = false;
+        toks.push({ k: 'op', v: '-' });
+      } else {
+        commitNumber();
+        toks.push({ k: 'op', v: '*' });
+      }
+    } else {
+      var lt = last();
+      if (lt && (lt.k === 'num' || lt.k === 'rp')) toks.push({ k: 'op', v: '*' });
+    }
+    toks.push({ k: 'lp' });
+    openParens++;
+  }
+  function closeParen() {
+    if (openParens <= 0) return;
+    var t = last();
+    if (!t) return;
+    if (t.k === 'op' || t.k === 'lp') return;
+    if (typing) commitNumber();
+    toks.push({ k: 'rp' });
+    openParens--;
+  }
+  function applyUnaryToNum(t, fn, label) {
+    var oldD = t.d;
+    var v = fn(t.v);
+    if (!isFinite(v)) return false;
+    t.v = Math.round(v * 1e10) / 1e10;
+    if (t.v === 0) t.v = 0;
+    t.d = label === 'sqrt' ? '√(' + oldD + ')' : oldD + '²';
+    return true;
+  }
+  function applyUnaryToGroup(fn, label) {
+    var depth = 0, start = -1;
+    for (var i = toks.length - 1; i >= 0; i--) {
+      if (toks[i].k === 'rp') depth++;
+      else if (toks[i].k === 'lp') { depth--; if (depth === 0) { start = i; break; } }
+    }
+    if (start < 0) return;
+    var inner = toks.slice(start + 1, toks.length - 1);
+    var r = evalToks(inner);
+    if (!r.ok) { setErr(r.err === 'div0' ? "Can't divide by zero" : 'Error'); return; }
+    var v = fn(r.v);
+    if (!isFinite(v)) { setErr(label === 'sqrt' ? "Can't take √ of a negative" : 'Result too large'); return; }
+    v = Math.round(v * 1e10) / 1e10;
+    if (v === 0) v = 0;
+    var groupDisp = joinDisp(toks.slice(start, toks.length));
+    var d = label === 'sqrt' ? '√' + groupDisp : groupDisp + '²';
+    toks.splice(start, toks.length - start, { k: 'num', v: v, d: d });
+  }
+  function applySqrt() {
+    if (afterEq) afterEq = false;
+    if (typing) {
+      commitNumber();
+      var t = last();
+      if (t && !applyUnaryToNum(t, Math.sqrt, 'sqrt')) setErr("Can't take √ of a negative");
+      typing = false;
+      return;
+    }
+    var lt = last();
+    if (lt && lt.k === 'num') {
+      if (!applyUnaryToNum(lt, Math.sqrt, 'sqrt')) setErr("Can't take √ of a negative");
+      return;
+    }
+    if (lt && lt.k === 'rp') { applyUnaryToGroup(Math.sqrt, 'sqrt'); return; }
+  }
+  function applySquare() {
+    if (afterEq) afterEq = false;
+    var sq = function (v) { return v * v; };
+    if (typing) {
+      commitNumber();
+      var t = last();
+      if (t) applyUnaryToNum(t, sq, 'square');
+      typing = false;
+      return;
+    }
+    var lt = last();
+    if (lt && lt.k === 'num') { applyUnaryToNum(lt, sq, 'square'); return; }
+    if (lt && lt.k === 'rp') { applyUnaryToGroup(sq, 'square'); return; }
+  }
+  function backspace() {
+    if (err) { reset(); return; }
+    if (afterEq) afterEq = false;
+    var t = last();
+    if (!t) return;
+    if (typing) {
+      var d = t.d;
+      if (d === '-' || d.length <= 1) { toks.pop(); typing = false; return; }
+      if (/[0-9.]$/.test(d)) {
+        t.d = d.slice(0, -1);
+        if (t.d === '-' || t.d === '') { toks.pop(); typing = false; }
+        else t.v = parseFloat(t.d);
+      } else { toks.pop(); typing = false; }
+      return;
+    }
+    if (t.k === 'op') { toks.pop(); return; }
+    if (t.k === 'lp') { toks.pop(); openParens--; return; }
+    if (t.k === 'num') {
+      if (/^-?[0-9]+\.?[0-9]*$/.test(t.d) && t.d.length > 1) {
+        t.d = t.d.slice(0, -1);
+        t.v = parseFloat(t.d);
+        typing = true;
+      } else {
+        toks.pop();
+      }
+      return;
+    }
+    // rp: ignore
+  }
+  function doEquals() {
+    if (err) { reset(); return; }
+    if (!toks.length) return;
+    if (openParens > 0) { setErr('Unbalanced ( )'); return; }
+    var t = last();
+    if (t.k === 'op' || t.k === 'lp') { setErr('Incomplete'); return; }
+    if (typing) commitNumber();
+    var expr = display();
+    var r = evalToks(toks);
+    if (!r.ok) {
+      setErr(r.err === 'div0' ? "Can't divide by zero" : (r.err === 'unbalanced' ? 'Unbalanced ( )' : 'Error'));
+      return;
+    }
+    var result = fmtNum(r.v);
+    toks = [{ k: 'num', v: r.v, d: result }];
+    typing = false; afterEq = true;
+    eqText = expr; lastResult = result;
+    render();
+  }
+  function press(key) {
+    if (err && key !== 'C') reset();
+    if (key === 'C') { reset(); return; }
+    if (key === '=') { doEquals(); return; }
+    if (key >= '0' && key <= '9') digit(key);
+    else if (key === '.') dot();
+    else if (key === '+' || key === '-' || key === '*' || key === '/' || key === '^') binaryOp(key);
+    else if (key === '(') openParen();
+    else if (key === ')') closeParen();
+    else if (key === '√') applySqrt();
+    else if (key === 'x²') applySquare();
+    else if (key === '⌫') backspace();
+    render();
+  }
+
+  return {
+    press: press,
+    reset: reset,
+    evalToks: evalToks,
+    fmtNum: fmtNum,
+    display: function () {
+      if (err) return 'Error — ' + err;
+      if (afterEq && eqText !== null) return eqText + ' = ' + lastResult;
+      return display();
+    },
+    state: function () {
+      return {
+        toks: toks.map(function (t) { return { k: t.k, v: t.v, d: t.d }; }),
+        typing: typing, afterEq: afterEq, err: err, openParens: openParens
+      };
+    }
+  };
+})();
+
+// --- Buttons ---
+(function buildKeys() {
+  if (typeof document === 'undefined') return;
+  var grid = document.getElementById('calc-grid');
+  if (!grid) return;
+  var keys = [
+    ['(', 'fn', '('], [')', 'fn', ')'], ['√', 'fn', '√'], ['x²', 'fn', 'x²'],
+    ['7', '', '7'], ['8', '', '8'], ['9', '', '9'], ['÷', 'op', '/'],
+    ['4', '', '4'], ['5', '', '5'], ['6', '', '6'], ['×', 'op', '*'],
+    ['1', '', '1'], ['2', '', '2'], ['3', '', '3'], ['−', 'op', '-'],
+    ['0', '', '0'], ['.', '', '.'], ['⌫', 'fn', '⌫'], ['+', 'op', '+'],
+    ['C', 'fn', 'C'], ['^', 'op', '^'], ['=', 'eq', '=']
+  ];
+  keys.forEach(function (k) {
+    var b = document.createElement('button');
+    b.className = 'calc-btn' + (k[1] ? ' ' + k[1] : '');
+    b.textContent = k[0];
+    if (k[0] === '=') b.style.gridColumn = 'span 2';
+    b.onclick = function () { SKC.press(k[2]); };
+    grid.appendChild(b);
+  });
+})();
+</script>
+</body>
+</html>

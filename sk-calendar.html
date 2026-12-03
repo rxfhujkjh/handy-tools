@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Calendar</title>
+<style>
+  * { box-sizing: border-box; }
+  body { background: #121212; color: #eee; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 16px; }
+  h1 { font-size: 28px; margin: 4px auto 2px; max-width: 520px; }
+  .ver { font-size: 14px; color: #aaa; font-weight: 400; vertical-align: middle; }
+  .sub { color: #aaa; font-size: 15px; margin: 0 auto 16px; max-width: 520px; }
+  .cal-head { display: flex; align-items: center; justify-content: space-between; max-width: 520px; margin: 0 auto 10px; }
+  .cal-title { font-size: 22px; font-weight: 700; }
+  .cal-nav { background: #1e1e1e; border: 1px solid #333; color: #eee; border-radius: 8px; font-size: 20px; padding: 8px 14px; cursor: pointer; touch-action: manipulation; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; max-width: 520px; margin: 0 auto; }
+  .cal-dow { text-align: center; color: #aaa; font-size: 14px; font-weight: 600; padding: 6px 0; }
+  .cal-day { background: #1e1e1e; border: 1px solid #333; color: #eee; border-radius: 10px; font-size: 18px; padding: 14px 0; cursor: pointer; position: relative; touch-action: manipulation; }
+  .cal-day.today { background: #2e7d5b; border-color: #2e7d5b; color: #fff; font-weight: 700; }
+  .cal-day.other { background: transparent; border-color: transparent; cursor: default; }
+  .cal-day .marks { position: absolute; bottom: 3px; left: 2px; right: 2px; text-align: center; font-size: 10px; line-height: 1; letter-spacing: 2px; pointer-events: none; white-space: nowrap; overflow: hidden; }
+  .mk-note { color: #52a5e0; }
+  .mk-event { color: #e8b13c; }
+  .mk-hol { color: #cfd8ff; }
+  .mk-mkt { color: #bbbbbb; }
+  #day-view { display: none; max-width: 520px; margin: 0 auto; }
+  #day-view.open { display: block; }
+  .day-date { font-size: 22px; font-weight: 700; margin-bottom: 12px; }
+  .day-item { background: #1e1e1e; border: 1px solid #333; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; font-size: 16px; }
+  .day-item .t { color: #aaa; font-size: 14px; margin-right: 8px; }
+  .day-item .kind { color: #aaa; font-size: 13px; margin-left: 8px; }
+  .day-item button { float: right; background: #2a2a2a; border: 1px solid #444; color: #eee; border-radius: 6px; padding: 4px 8px; margin-left: 6px; cursor: pointer; font-size: 14px; }
+  .day-none { color: #aaa; font-size: 15px; margin-bottom: 10px; }
+  .day-note { width: 100%; min-height: 220px; background: #1e1e1e; border: 1px solid #333; color: #eee; border-radius: 10px; padding: 12px; font-size: 17px; line-height: 1.6; resize: vertical; font-family: inherit; }
+  .day-back { background: #1e1e1e; border: 1px solid #333; color: #eee; border-radius: 8px; font-size: 16px; padding: 10px 14px; cursor: pointer; margin-bottom: 12px; touch-action: manipulation; }
+  .day-add { background: #1e1e1e; border: 1px solid #333; color: #eee; border-radius: 8px; font-size: 16px; padding: 10px 14px; cursor: pointer; margin-bottom: 12px; touch-action: manipulation; }
+  .server-note { color: #aaa; font-size: 14px; margin-bottom: 12px; }
+  #event-form { background: #1e1e1e; border: 1px solid #333; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+  #event-form label { display: block; font-size: 14px; color: #aaa; }
+  #event-form input, #event-form select { width: 100%; background: #121212; border: 1px solid #444; color: #eee; border-radius: 8px; padding: 10px; font-size: 16px; margin: 6px 0 10px; font-family: inherit; }
+  #event-form input[type="checkbox"] { width: auto; margin: 0 6px 0 0; }
+  #event-form button { background: #2a2a2a; border: 1px solid #444; color: #eee; border-radius: 8px; font-size: 16px; padding: 10px 14px; cursor: pointer; margin-right: 8px; touch-action: manipulation; }
+</style>
+</head>
+<body>
+<script>
+(function () {
+  try {
+    if (new URLSearchParams(location.search).get('from') !== 'index') return;
+    var b = document.createElement('a');
+    b.href = 'index.html';
+    b.textContent = '\u2190 Index';
+    b.style.cssText = 'position:fixed;top:8px;left:8px;z-index:9999;background:#1e1e1e;color:#eee;border:1px solid #444;border-radius:6px;padding:6px 10px;font:14px sans-serif;text-decoration:none;';
+    document.body.insertBefore(b, document.body.firstChild);
+  } catch (e) {}
+})();
+</script>
+
+<h1>Calendar <span class="ver">v3</span></h1>
+<div class="sub">Tap a day to see its events and write a note.</div>
+<div id="month-view">
+  <div class="cal-head">
+    <button class="cal-nav" id="cal-prev" aria-label="Previous month">‹</button>
+    <div class="cal-title" id="cal-title"></div>
+    <button class="cal-nav" id="cal-next" aria-label="Next month">›</button>
+  </div>
+  <div id="cal-month"></div>
+</div>
+<div id="day-view">
+  <button class="day-back" id="day-back">← Back to calendar</button>
+  <div class="day-date" id="day-date"></div>
+  <div id="day-items"></div>
+  <div class="server-note" id="server-note" style="display:none">Events you add here are saved in this browser only.</div>
+  <button class="day-add" id="add-event" style="display:none">+ Add event</button>
+  <div id="event-form" style="display:none">
+    <label>Title<input id="ev-title" type="text" placeholder="Event title" maxlength="120"></label>
+    <label>Date<input id="ev-date" type="date"></label>
+    <label><input id="ev-allday" type="checkbox"> All day</label>
+    <label>Time<input id="ev-time" type="time" value="09:00"></label>
+    <label>Repeat
+      <select id="ev-repeat">
+        <option value="once">Once</option>
+        <option value="weekly">Weekly</option>
+        <option value="biweekly">Every 2 weeks</option>
+        <option value="monthly-date">Monthly (same date)</option>
+        <option value="monthly-weekday">Monthly (same weekday)</option>
+        <option value="yearly">Yearly</option>
+      </select>
+    </label>
+    <button id="ev-save">Save event</button>
+    <button id="ev-cancel">Cancel</button>
+  </div>
+  <textarea class="day-note" id="day-note" placeholder="Write a note for this day…"></textarea>
+</div>
+
+<script id="sk-logic">
+// Calendar v3: month grid + per-day notes (localStorage) + events.
+// Events live in the server DB store 'calendar_events' when a server
+// answers. With no server, events you add are saved in this browser's
+// localStorage (source 'local'); the 8 seed events are the fixed base
+// set and cannot be changed there. Holidays and market days are
+// built-in read-only sets. No reminders. Recurrence
+// expands client-side from each event's RRULE + start (wall-clock
+// parts, so timezones and DST cannot shift it). No personal info
+// beyond the user's own event titles as they appear on his calendar.
+
+var MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+var DOW_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+var DOW_CODES = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+
+function daysInMonth(y, m) { return new Date(y, m + 1, 0).getDate(); }
+function firstWeekday(y, m) { return new Date(y, m, 1).getDay(); }
+function monthTitle(y, m) { return MONTH_NAMES[m] + ' ' + y; }
+function pad2(n) { return (n < 10 ? '0' : '') + n; }
+function noteKey(y, m, d) { return 'skcal-note-' + y + '-' + pad2(m + 1) + '-' + pad2(d); }
+function dateKey(y, m, d) { return y + '-' + pad2(m + 1) + '-' + pad2(d); }
+function formatFullDate(y, m, d) {
+  return new Date(y, m, d).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+}
+function loadNoteFor(y, m, d) {
+  try { var v = localStorage.getItem(noteKey(y, m, d)); return v == null ? '' : v; } catch (e) { return ''; }
+}
+function saveNoteFor(y, m, d, text) {
+  try {
+    if (text) localStorage.setItem(noteKey(y, m, d), text);
+    else localStorage.removeItem(noteKey(y, m, d));
+  } catch (e) {}
+  return text;
+}
+function hasNote(y, m, d) { return loadNoteFor(y, m, d).length > 0; }
+function escHtml(s) {
+  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+// --- Seed data (from the user's Google Calendar, Dec 1 2026) ---
+// Events: the 8 recurring series. Holidays: US holidays Dec 2026–
+// Dec 2027. Market: NYSE closures + early closes, same range.
+var SEED_EVENTS = [
+  { id: 'seed-pay-visa', title: 'Pay visa', start: '2025-10-23T18:00:00-05:00', end: '2025-10-23T18:45:00-05:00', allDay: false, rrule: 'RRULE:FREQ=MONTHLY;WKST=MO', source: 'seed' },
+  { id: 'seed-interest', title: 'interest', start: '2025-11-01T09:30:00-05:00', end: '2025-11-01T10:30:00-05:00', allDay: false, rrule: 'RRULE:FREQ=MONTHLY;WKST=MO', source: 'seed' },
+  { id: 'seed-m1-loan-pmt', title: 'M1 loan pmt', start: '2025-11-03T19:00:00-06:00', end: '2025-11-03T20:00:00-06:00', allDay: false, rrule: 'RRULE:FREQ=MONTHLY;WKST=MO', source: 'seed' },
+  { id: 'seed-rent-receipt', title: 'Rent receipt', start: '2025-11-04T10:45:00-06:00', end: '2025-11-04T10:45:00-06:00', allDay: false, rrule: 'RRULE:FREQ=MONTHLY;WKST=SU;INTERVAL=1;BYMONTHDAY=4', source: 'seed' },
+  { id: 'seed-tlt-divs', title: 'TLT, IEF, SGOV Divs', start: '2025-11-05', end: '2025-11-08', allDay: true, rrule: 'RRULE:FREQ=MONTHLY;WKST=MO', source: 'seed' },
+  { id: 'seed-ss-receipt', title: 'SS receipt', start: '2026-04-08T21:10:00-05:00', end: '2026-04-08T21:10:00-05:00', allDay: false, rrule: 'RRULE:FREQ=MONTHLY;WKST=SU;INTERVAL=1;BYDAY=2WE', source: 'seed' },
+  { id: 'seed-styro-drop', title: 'Styro DROP', start: '2026-05-16T10:00:00-05:00', end: '2026-05-16T11:45:00-05:00', allDay: false, rrule: 'RRULE:FREQ=MONTHLY;WKST=SU;INTERVAL=1;BYDAY=3SA', source: 'seed' },
+  { id: 'seed-75-adil', title: '$75 to Adil', start: '2026-10-15T09:00:00-05:00', end: '2026-10-15T10:00:00-05:00', allDay: false, rrule: 'RRULE:FREQ=WEEKLY;WKST=SU;INTERVAL=2;BYDAY=TH', source: 'seed' }
+];
+// [date, title]
+var SEED_HOLIDAYS = [
+  ['2026-12-24', 'Christmas Eve'], ['2026-12-25', 'Christmas Day'], ['2026-12-31', "New Year's Eve"],
+  ['2027-01-01', "New Year's Day"], ['2027-01-18', 'Martin Luther King Jr. Day'],
+  ['2027-02-14', "Valentine's Day"], ['2027-02-15', 'Presidents\u2019 Day'],
+  ['2027-03-14', 'Daylight Saving Time starts'], ['2027-03-17', "St. Patrick's Day"],
+  ['2027-03-28', 'Easter Sunday'], ['2027-03-29', 'Easter Monday'],
+  ['2027-04-15', 'Tax Day'], ['2027-05-05', 'Cinco de Mayo'], ['2027-05-09', "Mother's Day"],
+  ['2027-05-31', 'Memorial Day'], ['2027-06-14', 'Flag Day'],
+  ['2027-06-18', 'Juneteenth (substitute)'], ['2027-06-19', 'Juneteenth'], ['2027-06-20', "Father's Day"],
+  ['2027-07-04', 'Independence Day'], ['2027-07-05', 'Independence Day (substitute)'],
+  ['2027-09-06', 'Labor Day'], ['2027-10-11', 'Columbus Day'], ['2027-10-31', 'Halloween'],
+  ['2027-11-02', 'Election Day'], ['2027-11-07', 'Daylight Saving Time ends'], ['2027-11-11', 'Veterans Day'],
+  ['2027-11-25', 'Thanksgiving Day'], ['2027-11-26', 'Black Friday'],
+  ['2027-12-24', 'Christmas Day (substitute)'], ['2027-12-24', 'Christmas Eve'],
+  ['2027-12-25', 'Christmas Day'],
+  ['2027-12-31', "New Year's Day (substitute)"], ['2027-12-31', "New Year's Eve"]
+];
+// [date, title, kind] — kind 'closed' | 'early'
+var SEED_MARKET = [
+  ['2026-12-24', 'Christmas Eve', 'early'],
+  ['2026-12-25', 'Christmas Day', 'closed'],
+  ['2027-01-01', "New Year's Day", 'closed'],
+  ['2027-01-18', 'Martin Luther King Jr. Day', 'closed'],
+  ['2027-02-15', "Washington's Birthday", 'closed'],
+  ['2027-03-26', 'Good Friday', 'closed'],
+  ['2027-05-31', 'Memorial Day', 'closed'],
+  ['2027-06-18', 'Juneteenth (observed)', 'closed'],
+  ['2027-07-05', 'Independence Day (observed)', 'closed'],
+  ['2027-09-06', 'Labor Day', 'closed'],
+  ['2027-11-25', 'Thanksgiving Day', 'closed'],
+  ['2027-11-26', 'Day after Thanksgiving', 'early'],
+  ['2027-12-24', 'Christmas Day (observed)', 'closed']
+];
+
+var HOLIDAY_MAP = {};
+SEED_HOLIDAYS.forEach(function (h) { (HOLIDAY_MAP[h[0]] = HOLIDAY_MAP[h[0]] || []).push(h[1]); });
+var MARKET_MAP = {};
+SEED_MARKET.forEach(function (mk) { (MARKET_MAP[mk[0]] = MARKET_MAP[mk[0]] || []).push({ title: mk[1], kind: mk[2] }); });
+function holidaysOn(y, m, d) { return (HOLIDAY_MAP[dateKey(y, m, d)] || []).slice(); }
+function marketOn(y, m, d) { return (MARKET_MAP[dateKey(y, m, d)] || []).slice(); }
+
+// --- Recurrence (wall-clock parts; no timezone or DST shifts) ---
+function parseDateParts(s) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/.exec(s || '');
+  if (!m) return null;
+  return { y: +m[1], m: +m[2] - 1, d: +m[3], hh: m[4] ? +m[4] : 0, mm: m[5] ? +m[5] : 0 };
+}
+function daysBetween(a, b) {
+  return Math.round((Date.UTC(b.y, b.m, b.d) - Date.UTC(a.y, a.m, a.d)) / 86400000);
+}
+function weekdayOf(y, m, d) { return new Date(Date.UTC(y, m, d)).getUTCDay(); }
+function addDays(y, m, d, n) {
+  var t = new Date(Date.UTC(y, m, d) + n * 86400000);
+  return { y: t.getUTCFullYear(), m: t.getUTCMonth(), d: t.getUTCDate() };
+}
+function nthWeekdayDate(y, m, n, dow) {
+  var first = weekdayOf(y, m, 1);
+  var day = 1 + ((dow - first + 7) % 7) + (n - 1) * 7;
+  return day <= daysInMonth(y, m) ? day : null;
+}
+function parseRRule(rrule) {
+  if (!rrule) return null;
+  var parts = {};
+  String(rrule).replace(/^RRULE:/, '').split(';').forEach(function (kv) {
+    var i = kv.indexOf('=');
+    if (i > 0) parts[kv.slice(0, i)] = kv.slice(i + 1);
+  });
+  var r = { freq: parts.FREQ || null, interval: parts.INTERVAL ? parseInt(parts.INTERVAL, 10) : 1, wkst: parts.WKST || 'MO', bymonthday: null, byday: null };
+  if (parts.BYMONTHDAY) r.bymonthday = parseInt(parts.BYMONTHDAY, 10);
+  if (parts.BYDAY) {
+    r.byday = parts.BYDAY.split(',').map(function (t) {
+      var mm = /^(\d+)?([A-Z]{2})$/.exec(t);
+      if (!mm) return null;
+      return { n: mm[1] ? parseInt(mm[1], 10) : null, dow: DOW_CODES.indexOf(mm[2]) };
+    }).filter(function (b) { return b && b.dow >= 0; });
+  }
+  return r;
+}
+function occursStartOn(ev, sp, y, m, d) {
+  if (daysBetween(sp, { y: y, m: m, d: d }) < 0) return false;
+  var r = parseRRule(ev.rrule);
+  if (!r || !r.freq) return sp.y === y && sp.m === m && sp.d === d;
+  var monthsDiff = (y - sp.y) * 12 + (m - sp.m);
+  if (r.freq === 'YEARLY') {
+    return m === sp.m && d === sp.d && y >= sp.y;
+  }
+  if (r.freq === 'MONTHLY') {
+    if (monthsDiff < 0 || monthsDiff % r.interval !== 0) return false;
+    if (r.byday && r.byday.length) {
+      return r.byday.some(function (b) {
+        if (b.n == null) return weekdayOf(y, m, d) === b.dow;
+        var nd = nthWeekdayDate(y, m, b.n, b.dow);
+        return nd !== null && nd === d;
+      });
+    }
+    if (r.bymonthday) return d === r.bymonthday;
+    return d === sp.d;
+  }
+  if (r.freq === 'WEEKLY') {
+    var diff = daysBetween(sp, { y: y, m: m, d: d });
+    if (diff < 0) return false;
+    var wkstDow = DOW_CODES.indexOf(r.wkst);
+    if (wkstDow < 0) wkstDow = 0;
+    var startOff = (weekdayOf(sp.y, sp.m, sp.d) - wkstDow + 7) % 7;
+    var weekIdx = Math.floor((diff + startOff) / 7);
+    if (weekIdx % r.interval !== 0) return false;
+    var wd = weekdayOf(y, m, d);
+    if (r.byday && r.byday.length) return r.byday.some(function (b) { return b.dow === wd; });
+    return wd === weekdayOf(sp.y, sp.m, sp.d);
+  }
+  return false;
+}
+function occursOn(ev, y, m, d) {
+  var sp = parseDateParts(ev.start);
+  if (!sp) return false;
+  // All-day events can span days (end is exclusive, Google style):
+  // an occurrence starting on day X also covers X+1 .. X+span-1.
+  var span = 0;
+  if (ev.allDay && ev.end) {
+    var ep = parseDateParts(ev.end);
+    if (ep) span = Math.max(0, daysBetween(sp, ep) - 1);
+  }
+  for (var back = 0; back <= span; back++) {
+    var dt = addDays(y, m, d, -back);
+    if (occursStartOn(ev, sp, dt.y, dt.m, dt.d)) return true;
+  }
+  return false;
+}
+function formatTime12(hh, mm) {
+  var ap = hh >= 12 ? 'PM' : 'AM';
+  var h = hh % 12;
+  if (h === 0) h = 12;
+  return h + ':' + pad2(mm) + ' ' + ap;
+}
+function eventTimeLabel(ev) {
+  if (ev.allDay) return 'All day';
+  var p = parseDateParts(ev.start);
+  return p ? formatTime12(p.hh, p.mm) : '';
+}
+function eventsOnDate(y, m, d, list) {
+  var out = [];
+  (list || currentEvents).forEach(function (ev) {
+    if (occursOn(ev, y, m, d)) out.push(ev);
+  });
+  out.sort(function (a, b) {
+    if (a.allDay !== b.allDay) return a.allDay ? -1 : 1;
+    var pa = parseDateParts(a.start), pb = parseDateParts(b.start);
+    return (pa.hh * 60 + pa.mm) - (pb.hh * 60 + pb.mm);
+  });
+  return out;
+}
+function dayItems(y, m, d) {
+  var rows = [];
+  eventsOnDate(y, m, d).forEach(function (ev) {
+    rows.push({ kind: 'event', id: ev.id, title: ev.title, time: eventTimeLabel(ev), local: ev.source === 'local' });
+  });
+  holidaysOn(y, m, d).forEach(function (t) {
+    rows.push({ kind: 'holiday', title: t, time: '' });
+  });
+  marketOn(y, m, d).forEach(function (mk) {
+    rows.push({ kind: 'market', title: mk.title, time: mk.kind === 'early' ? 'Early close 1:00 PM ET' : 'Market closed' });
+  });
+  return rows;
+}
+
+// --- Server store ('calendar_events' in the server DB) ---
+var CAL_STORE = 'calendar_events';
+var storeMode = 'unknown'; // 'server' | 'none'
+var currentEvents = [];
+var _storeReadyResolve = null;
+var ready = new Promise(function (res) { _storeReadyResolve = res; });
+var _idCounter = 0;
+function newEventId() {
+  _idCounter++;
+  return 'ev-' + Date.now().toString(36) + '-' + _idCounter;
+}
+function fetchJson(url, opts) {
+  if (typeof fetch !== 'function') return Promise.reject(new Error('no fetch'));
+  return fetch(url, opts).then(function (r) {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  });
+}
+function postBatch(body) {
+  return fetchJson('/api/db/store/batch', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ store: CAL_STORE, puts: body.puts || [], deletes: body.deletes || [] })
+  });
+}
+// --- Local events (no-server mode) ---
+// With no server, events the user adds are saved in this browser's
+// localStorage under LOCAL_KEY, in the same event shape with source
+// 'local'. They last until that browser storage is cleared. The
+// GitHub copy and the server copy are separate: local events are
+// never pushed up to the server.
+var LOCAL_KEY = 'skcal-local-events';
+function loadLocalEvents() {
+  try {
+    var raw = localStorage.getItem(LOCAL_KEY);
+    if (!raw) return [];
+    var arr = JSON.parse(raw);
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(function (e) {
+      return e && typeof e.id === 'string' && typeof e.title === 'string' && typeof e.start === 'string';
+    });
+  } catch (e) { return []; }
+}
+function persistLocalEvents() {
+  try {
+    var local = currentEvents.filter(function (e) { return e.source === 'local'; });
+    localStorage.setItem(LOCAL_KEY, JSON.stringify(local));
+  } catch (e) {}
+}
+function initStore() {
+  return fetchJson('/api/db/meta').then(function (meta) {
+    var kf = (meta && meta.keyFields) || {};
+    if (!kf[CAL_STORE]) throw new Error('store not registered');
+    return fetchJson('/api/db/store?name=' + encodeURIComponent(CAL_STORE));
+  }).then(function (data) {
+    var recs = (data && data.records) || [];
+    if (recs.length === 0) {
+      // First run with a server: seed the 8 events once, then use them.
+      return postBatch({ puts: SEED_EVENTS.slice() }).then(function () {
+        currentEvents = SEED_EVENTS.slice();
+        storeMode = 'server';
+      });
+    }
+    currentEvents = recs.filter(function (r) { return r && r.id && r.title && r.start; });
+    storeMode = 'server';
+  }).catch(function () {
+    // No server, or the store is not registered there: built-in seed
+    // plus any events saved in this browser. Notes still work
+    // (localStorage, unchanged).
+    storeMode = 'none';
+    currentEvents = SEED_EVENTS.slice().concat(loadLocalEvents());
+  }).then(function () {
+    if (_storeReadyResolve) _storeReadyResolve();
+    renderMonth(viewY, viewM);
+    if (selD !== null) openDay(selD);
+  });
+}
+function saveEvent(rec) {
+  if (storeMode === 'none' && rec.source !== 'local') return Promise.resolve(rec);
+  var i = -1;
+  currentEvents.forEach(function (e, idx) { if (e.id === rec.id) i = idx; });
+  if (i >= 0) currentEvents[i] = rec;
+  else currentEvents.push(rec);
+  if (storeMode === 'server') return postBatch({ puts: [rec] }).then(function () { return rec; });
+  if (storeMode === 'none') persistLocalEvents();
+  return Promise.resolve(rec);
+}
+function deleteEvent(id) {
+  var ev = null;
+  currentEvents.forEach(function (e) { if (e.id === id) ev = e; });
+  if (storeMode === 'none' && (!ev || ev.source !== 'local')) return Promise.resolve(false);
+  currentEvents = currentEvents.filter(function (e) { return e.id !== id; });
+  if (storeMode === 'server') return postBatch({ deletes: [id] }).then(function () { return true; });
+  if (storeMode === 'none') persistLocalEvents();
+  return Promise.resolve(true);
+}
+
+// --- Views ---
+var viewY, viewM, selD = null;
+var editingId = null;
+
+function showMonthView() {
+  var dv = document.getElementById('day-view');
+  if (dv) { dv.style.display = 'none'; dv.classList.remove('open'); }
+  var mv = document.getElementById('month-view');
+  if (mv) mv.style.display = '';
+  selD = null;
+  hideForm();
+}
+
+function dayMarks(y, m, d) {
+  var marks = '';
+  if (hasNote(y, m, d)) marks += '<span class="mk mk-note" title="Note">\u25CF</span>';
+  if (eventsOnDate(y, m, d).length) marks += '<span class="mk mk-event" title="Event">\u25C6</span>';
+  if (holidaysOn(y, m, d).length) marks += '<span class="mk mk-hol" title="Holiday">\u2605</span>';
+  var mk = marketOn(y, m, d);
+  if (mk.length) {
+    var closed = mk.some(function (x) { return x.kind === 'closed'; });
+    var early = mk.some(function (x) { return x.kind === 'early'; });
+    if (closed) marks += '<span class="mk mk-mkt" title="Market closed">\u2715</span>';
+    if (early) marks += '<span class="mk mk-mkt" title="Market early close">\u25D1</span>';
+  }
+  return marks;
+}
+
+function renderMonth(y, m, today) {
+  viewY = y; viewM = m;
+  today = today || new Date();
+  var title = document.getElementById('cal-title');
+  if (title) title.textContent = monthTitle(y, m);
+  var el = document.getElementById('cal-month');
+  if (!el) return;
+  var isThisMonth = today.getFullYear() === y && today.getMonth() === m;
+  var first = firstWeekday(y, m), days = daysInMonth(y, m);
+  var html = '<div class="cal-grid">';
+  DOW_NAMES.forEach(function (d) { html += '<div class="cal-dow">' + d + '</div>'; });
+  var i, d;
+  for (i = 0; i < first; i++) html += '<button class="cal-day other" tabindex="-1" aria-hidden="true"></button>';
+  for (d = 1; d <= days; d++) {
+    var cls = 'cal-day' + (isThisMonth && d === today.getDate() ? ' today' : '');
+    var marks = dayMarks(y, m, d);
+    html += '<button class="' + cls + '" onclick="openDay(' + d + ')">' + d + (marks ? '<span class="marks">' + marks + '</span>' : '') + '</button>';
+  }
+  html += '</div>';
+  el.innerHTML = html;
+}
+
+function updateServerNote() {
+  var addBtn = document.getElementById('add-event');
+  var note = document.getElementById('server-note');
+  var server = storeMode === 'server';
+  var known = server || storeMode === 'none';
+  if (addBtn) addBtn.style.display = known ? '' : 'none';
+  if (note) note.style.display = server ? 'none' : '';
+}
+
+function renderDayItems() {
+  var el = document.getElementById('day-items');
+  if (!el) return;
+  var rows = dayItems(viewY, viewM, selD);
+  if (!rows.length) {
+    el.innerHTML = '<div class="day-none">Nothing on this day.</div>';
+    return;
+  }
+  var server = storeMode === 'server';
+  var html = '';
+  rows.forEach(function (r) {
+    html += '<div class="day-item">';
+    if (r.time) html += '<span class="t">' + escHtml(r.time) + '</span>';
+    html += '<span>' + escHtml(r.title) + '</span>';
+    if (r.kind === 'holiday') html += '<span class="kind">Holiday</span>';
+    if (r.kind === 'market') html += '<span class="kind">Market</span>';
+    if (r.kind === 'event' && (server || r.local)) {
+      html += '<button onclick="requestDelete(\'' + r.id + '\')">Delete</button>';
+      html += '<button onclick="openEditForm(\'' + r.id + '\')">Edit</button>';
+    }
+    html += '</div>';
+  });
+  el.innerHTML = html;
+}
+
+function openDay(d) {
+  selD = d;
+  var mv = document.getElementById('month-view');
+  if (mv) mv.style.display = 'none';
+  var dv = document.getElementById('day-view');
+  if (dv) { dv.style.display = ''; dv.classList.add('open'); }
+  var dd = document.getElementById('day-date');
+  if (dd) dd.textContent = formatFullDate(viewY, viewM, d);
+  renderDayItems();
+  updateServerNote();
+  var ta = document.getElementById('day-note');
+  if (ta) ta.value = loadNoteFor(viewY, viewM, d);
+}
+
+function closeDay() {
+  showMonthView();
+  renderMonth(viewY, viewM);
+}
+
+function shiftMonth(delta) {
+  var m = viewM + delta, y = viewY;
+  while (m < 0) { m += 12; y--; }
+  while (m > 11) { m -= 12; y++; }
+  showMonthView();
+  renderMonth(y, m);
+}
+
+// --- Add / edit form ---
+function formEls() {
+  return {
+    title: document.getElementById('ev-title'),
+    date: document.getElementById('ev-date'),
+    allday: document.getElementById('ev-allday'),
+    time: document.getElementById('ev-time'),
+    repeat: document.getElementById('ev-repeat'),
+    form: document.getElementById('event-form')
+  };
+}
+function showForm() {
+  var f = formEls();
+  if (f.form) f.form.style.display = '';
+}
+function hideForm() {
+  var f = formEls();
+  if (f.form) f.form.style.display = 'none';
+  editingId = null;
+}
+function repeatKind(ev) {
+  var r = parseRRule(ev.rrule);
+  if (!r || !r.freq) return 'once';
+  if (r.freq === 'WEEKLY') return r.interval === 2 ? 'biweekly' : 'weekly';
+  if (r.freq === 'MONTHLY') return (r.byday && r.byday.length) ? 'monthly-weekday' : 'monthly-date';
+  if (r.freq === 'YEARLY') return 'yearly';
+  return 'once';
+}
+function buildRRule(kind, sp) {
+  if (kind === 'once') return null;
+  if (kind === 'weekly') return 'RRULE:FREQ=WEEKLY';
+  if (kind === 'biweekly') return 'RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=' + DOW_CODES[weekdayOf(sp.y, sp.m, sp.d)];
+  if (kind === 'monthly-date') return 'RRULE:FREQ=MONTHLY';
+  if (kind === 'monthly-weekday') {
+    var n = Math.ceil(sp.d / 7);
+    return 'RRULE:FREQ=MONTHLY;BYDAY=' + n + DOW_CODES[weekdayOf(sp.y, sp.m, sp.d)];
+  }
+  if (kind === 'yearly') return 'RRULE:FREQ=YEARLY';
+  return null;
+}
+function openAddForm() {
+  if (storeMode !== 'server' && storeMode !== 'none') return;
+  editingId = null;
+  var f = formEls();
+  if (f.title) f.title.value = '';
+  if (f.date) f.date.value = dateKey(viewY, viewM, selD);
+  if (f.allday) f.allday.checked = false;
+  if (f.time) f.time.value = '09:00';
+  if (f.repeat) f.repeat.value = 'once';
+  showForm();
+}
+function openEditForm(id) {
+  if (storeMode !== 'server' && storeMode !== 'none') return;
+  var ev = null;
+  currentEvents.forEach(function (e) { if (e.id === id) ev = e; });
+  if (!ev) return;
+  if (storeMode === 'none' && ev.source !== 'local') return;
+  editingId = id;
+  var f = formEls();
+  var sp = parseDateParts(ev.start) || { y: viewY, m: viewM, d: selD, hh: 9, mm: 0 };
+  if (f.title) f.title.value = ev.title;
+  if (f.date) f.date.value = dateKey(sp.y, sp.m, sp.d);
+  if (f.allday) f.allday.checked = !!ev.allDay;
+  if (f.time) f.time.value = pad2(sp.hh) + ':' + pad2(sp.mm);
+  if (f.repeat) f.repeat.value = repeatKind(ev);
+  showForm();
+}
+function saveForm() {
+  if (storeMode !== 'server' && storeMode !== 'none') return Promise.resolve(false);
+  var f = formEls();
+  var title = f.title ? f.title.value.replace(/^\s+|\s+$/g, '') : '';
+  var dateStr = f.date ? f.date.value : '';
+  if (!title || !dateStr) return Promise.resolve(false);
+  var allDay = !!(f.allday && f.allday.checked);
+  var timeStr = (f.time && f.time.value) || '09:00';
+  var kind = (f.repeat && f.repeat.value) || 'once';
+  var sp = parseDateParts(dateStr + (allDay ? '' : 'T' + timeStr + ':00'));
+  if (!sp) return Promise.resolve(false);
+  var start, end;
+  if (allDay) {
+    start = dateStr;
+    var nx = addDays(sp.y, sp.m, sp.d, 1);
+    end = dateKey(nx.y, nx.m, nx.d);
+  } else {
+    start = dateStr + 'T' + timeStr + ':00';
+    end = start;
+  }
+  var rec = {
+    id: editingId || newEventId(),
+    title: title,
+    start: start,
+    end: end,
+    allDay: allDay,
+    rrule: buildRRule(kind, sp),
+    source: storeMode === 'none' ? 'local' : 'user'
+  };
+  if (editingId) {
+    currentEvents.forEach(function (e) { if (e.id === editingId) rec.source = e.source || rec.source; });
+  }
+  return saveEvent(rec).then(function () {
+    hideForm();
+    renderMonth(viewY, viewM);
+    if (selD !== null) openDay(selD);
+    return true;
+  });
+}
+function askConfirm(msg) {
+  if (typeof confirm === 'function') {
+    try { return confirm(msg); } catch (e) { return true; }
+  }
+  return true;
+}
+function requestDelete(id) {
+  if (!askConfirm('Delete this event?')) return Promise.resolve(false);
+  return deleteEvent(id).then(function (ok) {
+    if (!ok) return false;
+    renderMonth(viewY, viewM);
+    if (selD !== null) openDay(selD);
+    return true;
+  });
+}
+
+(function init() {
+  if (typeof document === 'undefined') return;
+  var now = new Date();
+  renderMonth(now.getFullYear(), now.getMonth(), now);
+  var prev = document.getElementById('cal-prev');
+  if (prev) prev.onclick = function () { shiftMonth(-1); };
+  var next = document.getElementById('cal-next');
+  if (next) next.onclick = function () { shiftMonth(1); };
+  var back = document.getElementById('day-back');
+  if (back) back.onclick = function () { closeDay(); };
+  var ta = document.getElementById('day-note');
+  if (ta) ta.addEventListener('input', function () {
+    if (selD !== null) saveNoteFor(viewY, viewM, selD, ta.value);
+  });
+  var addBtn = document.getElementById('add-event');
+  if (addBtn) addBtn.onclick = function () { openAddForm(); };
+  var saveBtn = document.getElementById('ev-save');
+  if (saveBtn) saveBtn.onclick = function () { saveForm(); };
+  var cancelBtn = document.getElementById('ev-cancel');
+  if (cancelBtn) cancelBtn.onclick = function () { hideForm(); };
+  initStore();
+})();
+
+var SKCAL = {
+  daysInMonth: daysInMonth,
+  firstWeekday: firstWeekday,
+  monthTitle: monthTitle,
+  noteKey: noteKey,
+  formatFullDate: formatFullDate,
+  loadNoteFor: loadNoteFor,
+  saveNoteFor: saveNoteFor,
+  hasNote: hasNote,
+  renderMonth: renderMonth,
+  openDay: openDay,
+  closeDay: closeDay,
+  shiftMonth: shiftMonth,
+  view: function () { return { y: viewY, m: viewM, d: selD }; },
+  dateKey: dateKey,
+  parseDateParts: parseDateParts,
+  parseRRule: parseRRule,
+  occursOn: occursOn,
+  eventsOnDate: eventsOnDate,
+  dayItems: dayItems,
+  holidaysOn: holidaysOn,
+  marketOn: marketOn,
+  formatTime12: formatTime12,
+  eventTimeLabel: eventTimeLabel,
+  repeatKind: repeatKind,
+  buildRRule: buildRRule,
+  saveEvent: saveEvent,
+  deleteEvent: deleteEvent,
+  requestDelete: requestDelete,
+  openAddForm: openAddForm,
+  openEditForm: openEditForm,
+  saveForm: saveForm,
+  hideForm: hideForm,
+  seedEvents: function () { return SEED_EVENTS.slice(); },
+  seedHolidays: function () { return SEED_HOLIDAYS.slice(); },
+  seedMarket: function () { return SEED_MARKET.slice(); },
+  storeMode: function () { return storeMode; },
+  localKey: function () { return LOCAL_KEY; },
+  localEvents: function () { return currentEvents.filter(function (e) { return e.source === 'local'; }); },
+  getEvents: function () { return currentEvents.slice(); },
+  ready: ready
+};
+</script>
+</body>
+</html>

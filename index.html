@@ -1,0 +1,2154 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Apps</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: sans-serif;
+    color-scheme: dark;
+    background: #121212;
+    color: #eee;
+    margin: 0;
+    padding: 16px;
+  }
+  /* One fixed top row: open mode, °F/°C, Dev, gear — one baseline. */
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 10;
+    display: flex; align-items: center; gap: 4px;
+    padding: 6px 14px; background: #121212;
+  }
+  .topbar-group { display: flex; gap: 4px; align-items: center; }
+  .topbar button {
+    background: #1e1e1e; border: 1px solid #333; color: #bbb; border-radius: 6px;
+    padding: 3px 10px; font-size: 12px; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 24px;
+  }
+  .topbar button.on { color: #52a5e0; border-color: #52a5e0; }
+  .topbar button svg { width: 14px; height: 14px; display: block; }
+  .topbar-spacer { flex: 1; }
+  .topbar .gear { background: none; border: none; font-size: 22px; padding: 2px 8px; min-height: 0; }
+  #launcher-view, #config-view { padding-top: 44px; }
+  .cat-label {
+    color: #aaa;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin: 18px 0 6px;
+  }
+  .cat-label:first-child { margin-top: 6px; }
+  .chip-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chip {
+    background: #1e1e1e;
+    border-radius: 16px;
+    padding: 8px 14px;
+    color: #eee;
+    font-size: 14px;
+    text-decoration: none;
+    display: inline-block;
+  }
+  .chip:active { background: #2a2a2a; }
+  .chip.missing {
+    text-decoration: line-through;
+    opacity: 0.45;
+  }
+
+  #config-view { display: none; }
+  .version-badge { color: #999; font-size: 11px; margin-top: 16px; }
+  .cfg-cat { margin-bottom: 22px; }
+  .cfg-cat-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .cfg-cat-title { font-size: 15px; font-weight: 500; }
+  .rename-btn {
+    background: none;
+    border: none;
+    color: #999;
+    font-size: 12px;
+    padding: 4px 8px;
+  }
+  .cfg-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #1a1a1a;
+    border: 1px solid #2a2a2a;
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin-bottom: 6px;
+    gap: 8px;
+  }
+  .cfg-name { font-size: 14px; flex: 1; }
+  .cfg-missing { text-decoration: line-through; opacity: 0.55; }
+  .cfg-row.is-missing { opacity: 0.55; }
+  .cfg-btns { display: flex; gap: 2px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
+  .cfg-btn {
+    background: none;
+    border: none;
+    color: #bbb;
+    font-size: 12px;
+    padding: 4px 7px;
+  }
+  .order-btn {
+    background: none;
+    border: none;
+    color: #999;
+    font-size: 15px;
+    padding: 2px 6px;
+    line-height: 1;
+  }
+  .unsorted-box, .hidden-box, .mode-box {
+    background: #241c0f;
+    border: 1px solid #4a3a17;
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 20px;
+  }
+  .hidden-box {
+    background: #1a1a1a;
+    border: 1px solid #2a2a2a;
+  }
+  .mode-box {
+    background: #18222d;
+    border: 1px solid #24415c;
+  }
+  .unsorted-title { color: #e0b34d; font-size: 13px; margin-bottom: 10px; }
+  .hidden-title { color: #bbb; font-size: 13px; margin-bottom: 10px; }
+  .mode-title { color: #52a5e0; font-size: 13px; margin-bottom: 10px; }
+  .form-row { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; align-items: center; }
+  input {
+    background: #121212;
+    border: 1px solid #333;
+    color: #eee;
+    border-radius: 6px;
+    padding: 8px;
+    font-size: 14px;
+  }
+  input[type=text] { flex: 1; min-width: 90px; }
+  button.action {
+    background: #2e7d5b;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 14px;
+    font-size: 13px;
+  }
+  .hide-link {
+    background: none;
+    border: none;
+    color: #aaa;
+    font-size: 12px;
+    padding: 4px 8px;
+  }
+  .toolbar {
+    display: flex;
+    gap: 8px;
+    margin: 16px 0;
+    flex-wrap: wrap;
+  }
+  .toolbar button {
+    background: #1e1e1e;
+    border: 1px solid #333;
+    color: #ccc;
+    border-radius: 6px;
+    padding: 7px 12px;
+    font-size: 12px;
+  }
+  .back-link {
+    color: #aaa;
+    font-size: 13px;
+    background: none;
+    border: none;
+    padding: 0;
+    margin-bottom: 10px;
+  }
+  #status { color: #aaa; font-size: 12px; margin-top: 8px; }
+  .picker-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #241c0f;
+    border: 1px solid #4a3a17;
+    padding: 10px 14px;
+    border-radius: 8px;
+    margin-bottom: 14px;
+  }
+  .picker-banner span { font-size: 13px; color: #e0b34d; }
+  .picker-banner button {
+    background: #2e7d5b;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+
+  /* Weather strip (launcher) */
+  #wx-strip { margin-bottom: 14px; }
+  .wx-card {
+    background: #18222d;
+    border: 1px solid #24415c;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 6px;
+  }
+  .wx-prompt { cursor: pointer; }
+  .wx-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; cursor: pointer; }
+  .wx-name { font-size: 14px; font-weight: 600; color: #52a5e0; }
+  .wx-now { font-size: 20px; font-weight: 700; }
+  .wx-sub { font-size: 12px; color: #ccc; }
+  .wx-caret { margin-left: auto; color: #999; font-size: 12px; }
+  .wx-detail { display: none; margin-top: 8px; border-top: 1px solid #24415c; padding-top: 8px; }
+  .wx-detail.open { display: block; }
+  .wx-hourly { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+  .wx-hour {
+    flex: 0 0 auto; background: #1e1e1e; border-radius: 8px; padding: 6px 8px;
+    text-align: center; font-size: 11px; min-width: 52px;
+  }
+  .wx-hour .t { font-size: 14px; font-weight: 600; margin-top: 2px; }
+  .wx-hour .p { color: #6ab0e0; margin-top: 1px; }
+  .wx-hour .h { color: #999; }
+  .wx-daily { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
+  .wx-daily td, .wx-daily th { padding: 3px 6px; text-align: right; }
+  .wx-daily th { color: #aaa; font-weight: normal; font-size: 11px; }
+  .wx-daily td:first-child, .wx-daily th:first-child { text-align: left; }
+  .wx-days { display: flex; gap: 4px; margin-top: 6px; }
+  .wx-days button {
+    background: #1e1e1e; border: 1px solid #333; color: #bbb; border-radius: 4px;
+    padding: 3px 8px; font-size: 11px; cursor: pointer;
+  }
+  .wx-days button.on { color: #52a5e0; border-color: #52a5e0; }
+  .wx-err { color: #b06060; font-size: 12px; padding: 6px 0; }
+  /* Sidekicks: icon tiles in a row above the weather strip. */
+  .sk-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .sk-tile {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    width: 68px; padding: 10px 4px 8px;
+    background: #1e1e1e; border: 1px solid #333; border-radius: 10px;
+    color: #eee; text-decoration: none;
+  }
+  .sk-tile:active { background: #2a2a2a; }
+  .sk-icon { display: flex; color: #52a5e0; }
+  .sk-icon svg { width: 24px; height: 24px; display: block; }
+  .sk-label { font-size: 11px; text-align: center; }
+
+  /* Hub settings boxes (weather cities, profiles, devices) */
+  .hub-box {
+    background: #18222d; border: 1px solid #24415c; border-radius: 10px;
+    padding: 12px; margin-bottom: 20px;
+  }
+  .hub-title { color: #52a5e0; font-size: 13px; margin-bottom: 10px; }
+  .geo-results { background: #1e1e1e; border: 1px solid #333; border-radius: 6px; margin-bottom: 8px; }
+  .geo-item {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    padding: 7px 10px; border-bottom: 1px solid #2a2a2a; font-size: 13px;
+  }
+  .geo-item:last-child { border-bottom: none; }
+  .geo-sub { color: #bbb; font-size: 11px; }
+  .hub-city { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .hub-profile { background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 8px; padding: 10px; margin-bottom: 8px; }
+  .hub-profile-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .hub-profile-head .nm { font-weight: 600; font-size: 14px; }
+  .hub-profile-head .cur { color: #2e7d5b; font-size: 11px; }
+  .hub-apps-toggle { margin: 8px 0 0; padding: 8px; background: #121212; border-radius: 6px; }
+  .hub-apps-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 4px 10px; margin-top: 6px; }
+  .hub-apps-grid label { font-size: 12px; display: flex; gap: 6px; align-items: center; }
+  .hub-device {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 8px;
+    padding: 8px 10px; margin-bottom: 6px;
+  }
+  .hub-device .tag { color: #2e7d5b; font-size: 11px; }
+  .hub-device .ua { color: #999; font-size: 11px; width: 100%; }
+  .hub-btn { background: #1e1e1e; border: 1px solid #333; color: #ccc; border-radius: 6px; padding: 6px 10px; font-size: 12px; }
+  .hub-btn.danger { color: #cc6666; border-color: #5a2a2a; }
+
+  /* Profile editor (v23): checked grid as primary profile management */
+  .pe-group { margin-bottom: 14px; }
+  .pe-header { display:flex; align-items:center; gap:8px; margin:10px 0 6px; }
+  .pe-header .pe-title { font-size:13px; font-weight:700; color:#eee; }
+  .pe-grid { display:flex; flex-wrap:wrap; gap:6px; }
+  .pe-chip { display:flex; align-items:center; gap:6px; background:#1a1a1a; border:1px solid #2a2a2a; border-radius:8px; padding:6px 8px; font-size:12px; }
+  .pe-chip.pe-off { opacity:0.55; }
+  .pe-chip select { padding:4px; font-size:12px; }
+  .pe-chip .pe-name { max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+  .bottom-strip { display:flex; gap:10px; flex-wrap:wrap; margin-top:16px; }
+  .bottom-strip > .hub-box, .bottom-strip > .mode-box { flex:1 1 220px; margin:0; }
+  select { background: #121212; border: 1px solid #333; color: #eee; border-radius: 6px; padding: 7px; font-size: 13px; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/eruda"></script>
+</head>
+<body>
+
+<div class="topbar" id="topbar">
+  <div class="topbar-group" id="openmode-bar"><button id="om-same" onclick="setOpenMode('same')" aria-label="Open in same tab" title="Open in same tab"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><line x1="1.5" y1="6" x2="14.5" y2="6"/></svg></button><button id="om-new" onclick="setOpenMode('new')" aria-label="Open in new tab" title="Open in new tab"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.5h3.5V6"/><path d="M13.5 2.5L8 8"/><path d="M11.5 9.5v4h-9v-9h4"/></svg></button></div>
+  <div class="topbar-group" id="wx-unit-bar"><button id="wx-unit-f" onclick="wxSetUnit('F')">°F</button><button id="wx-unit-c" onclick="wxSetUnit('C')">°C</button></div>
+  <button id="dev-mode-btn" onclick="toggleDevMode()" title="Dev mode">Dev</button>
+  <span class="topbar-spacer"></span>
+  <button class="gear" onclick="toggleConfig()" aria-label="Manage apps">&#9881;</button>
+</div>
+
+<div id="folder-notice" class="picker-banner" style="display: none;">
+  <span>No directory selected for local discovery.</span>
+  <button onclick="pickAppFolder()">Select Folder</button>
+  <button onclick="retryServer()">Retry server</button>
+</div>
+
+<div id="launcher-view">
+  <div class="sk-row" id="sk-row" style="display:none;"></div>
+  <div id="wx-strip"></div>
+  <div id="launcher-apps"></div>
+  <div class="version-badge">index v36</div>
+</div>
+
+<div id="config-view">
+  <button class="back-link" onclick="showLauncher()">&larr; back</button>
+  <div class="version-badge">index v36</div>
+  
+  <div class="hub-box" id="hub-profiles-box" style="display:none;">
+    <div class="hub-title">Profiles</div>
+    <div class="form-row" id="hub-profile-row">
+      <select id="hub-pick-select" style="width:30%;min-width:170px;flex:0 0 30%;" onchange="hubPickChange()"></select>
+      <button class="hub-btn" id="hub-rename-btn" onclick="hubRenameSelected()">Rename</button>
+      <label id="hub-weather-label" style="font-size:12px;display:flex;align-items:center;gap:4px;cursor:pointer;">
+        <input type="checkbox" id="hub-weather-checkbox" onchange="hubToggleSelectedWeather(this.checked)">
+        Weather strip
+      </label>
+      <button class="hub-btn danger" id="hub-delete-btn" onclick="hubDeleteSelected()">Delete</button>
+    </div>
+  </div>
+  <div class="hub-box" id="hub-profile-editor-box" style="display:none;">
+    <div class="hub-title">Profile apps</div>
+    <div id="pe-note" style="color:#aaa;font-size:12px;margin-bottom:10px;"></div>
+    <div id="profile-editor"></div>
+  </div>
+  
+  
+  <div id="unsorted-section"></div>
+  <div id="categorized-config"></div>
+  <div id="hidden-section"></div>
+  <div class="toolbar">
+    <button onclick="exportMeta()">Export JSON</button>
+    <button onclick="document.getElementById('import-file').click()">Import JSON</button>
+    <button onclick="manualRefresh()">Refresh</button>
+    <input type="file" id="import-file" accept="application/json" style="display:none" onchange="importMeta(event)">
+  </div>
+  <div id="status"></div>
+<div class="bottom-strip">
+<div class="hub-box" id="hub-weather-box" style="display:none;">
+    <div class="hub-title">Weather Cities</div>
+    <div class="form-row">
+      <input type="text" id="wx-city-input" placeholder="Add city…" onkeydown="wxCityKeydown(event)" style="flex:1;">
+      <button class="action" onclick="wxCitySearch()">Find city</button>
+    </div>
+    <div id="wx-geo-results"></div>
+    <div id="wx-city-list"></div>
+  </div>
+<div class="mode-box">
+    <div class="mode-title">Environment & Discovery Mode</div>
+    <div class="form-row">
+      <span id="mode-text" style="font-size: 13px; flex: 1;">Detecting environment…</span>
+      <button id="toggle-mode-btn" onclick="toggleDiscoveryMode()" class="toolbar button" style="background:#222; padding: 5px 10px; border: 1px solid #444; color:#fff; border-radius:4px; font-size:12px;">Toggle Mode</button>
+      <button id="retry-server-btn" onclick="retryServer()" class="toolbar button" style="background:#222; padding: 5px 10px; border: 1px solid #444; color:#fff; border-radius:4px; font-size:12px;">Retry server</button>
+      <button id="choose-folder-btn" onclick="pickAppFolder()" class="toolbar button" style="background:#222; padding: 5px 10px; border: 1px solid #444; color:#fff; border-radius:4px; font-size:12px;">Choose Folder</button>
+    </div>
+    <div id="mode-note" style="color:#aaa;font-size:12px;margin-top:6px;">Node Server → Simple HTTP Server → Folder Picker. The folder is only a fallback when no server answers.</div>
+  </div>
+</div>
+</div>
+
+<div id="name-popup" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:50;align-items:center;justify-content:center;">
+  <div style="background:#1e1e1e;border:1px solid #444;border-radius:10px;padding:16px;min-width:280px;max-width:90vw;">
+    <div id="name-popup-title" style="font-size:14px;margin-bottom:10px;"></div>
+    <input type="text" id="name-popup-input" style="width:100%;padding:8px;background:#121212;color:#eee;border:1px solid #444;border-radius:6px;">
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;">
+      <button class="hub-btn" onclick="closeNamePopup(false)">Cancel</button>
+      <button class="action" onclick="closeNamePopup(true)">OK</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let db;
+let _erudaInitialized = false;
+let appMeta = {};
+let discoveredApps = [];
+let discoveredSidekicks = [];
+let dirHandle = null;
+let discoveryMode = 'auto'; // 'node', 'shttp' or 'picker'
+// Last-known-good server mode (localStorage): on load, a browser that last
+// saw a server shows "Checking server…" instead of jumping to the folder.
+const LAST_MODE_KEY = 'index_lastMode';
+// True only after a manual toggle into picker mode: the background
+// re-probe must not yank the user back to a server they just left.
+let pickerManual = false;
+
+// Open mode: same tab (default) or new tab. Sticky per browser.
+let openMode = 'same';
+try { const m = localStorage.getItem('index_openMode'); if (m === 'new' || m === 'same') openMode = m; } catch (e) {}
+function openTarget() { return openMode === 'new' ? '_blank' : '_self'; }
+function updateOpenModeUI() {
+  const sm = document.getElementById('om-same');
+  const nw = document.getElementById('om-new');
+  if (sm) sm.className = openMode === 'same' ? 'on' : '';
+  if (nw) nw.className = openMode === 'new' ? 'on' : '';
+}
+async function setOpenMode(m) {
+  openMode = (m === 'new') ? 'new' : 'same';
+  try { localStorage.setItem('index_openMode', openMode); } catch (e) {}
+  updateOpenModeUI();
+  if (document.getElementById('config-view').style.display === 'block') { renderConfig(); } else { renderLauncher(); }
+}
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open('tablet-apps-db', 3);
+    req.onupgradeneeded = () => {
+      if (!req.result.objectStoreNames.contains('meta')) req.result.createObjectStore('meta', { keyPath: 'name' });
+      if (!req.result.objectStoreNames.contains('settings')) req.result.createObjectStore('settings', { keyPath: 'key' });
+    if (!req.result.objectStoreNames.contains('picker')) req.result.createObjectStore('picker', { keyPath: 'key' });
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function loadAllMeta() {
+  return new Promise((resolve) => {
+    const tx = db.transaction('meta', 'readonly');
+    const req = tx.objectStore('meta').getAll();
+    req.onsuccess = () => {
+      const map = {};
+      req.result.forEach(item => map[item.name] = item);
+      resolve(map);
+    };
+    req.onerror = () => resolve({});
+  });
+}
+
+async function ensureProfileForSave() {
+  if (selectedProfileId) return true;
+  const name = prompt('Name this profile');
+  if (!name || !name.trim()) { document.getElementById('status').textContent = 'Pick or create a profile first.'; return false; }
+  await hubPost('createProfile', { name: name.trim() });
+  const created = (hubState.profiles || []).filter(p => p.name === name.trim()).sort((a, b) => b.id - a.id)[0];
+  if (!created) return false;
+  await setSelectedProfile(created.id);
+  await syncProfileMeta();
+  return true;
+}
+
+async function saveMetaEntry(entry) {
+  if (hubEnabled() && !selectedProfileId) {
+    const ok = await ensureProfileForSave();
+    if (!ok) return;
+  }
+  await new Promise((resolve) => {
+    const tx = db.transaction('meta', 'readwrite');
+    tx.objectStore('meta').put(entry);
+    tx.oncomplete = () => resolve();
+  });
+  await pushMetaToServer(entry);
+}
+
+function deleteMetaEntry(name) {
+  return new Promise((resolve) => {
+    const tx = db.transaction('meta', 'readwrite');
+    tx.objectStore('meta').delete(name);
+    tx.oncomplete = () => resolve();
+  }).then(async () => { await deleteMetaFromServer(name); });
+}
+
+function clearAllMeta() {
+  return new Promise((resolve) => {
+    const tx = db.transaction('meta', 'readwrite');
+    tx.objectStore('meta').clear();
+    tx.oncomplete = () => resolve();
+  });
+}
+
+async function pushMetaToServer(entry) {
+  if (!hubEnabled() || !hubState) return;
+  try {
+    await fetch('/api/hub/state', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'setAppMeta', profileId: selectedProfileId, entry: { name: entry.name, displayName: entry.displayName, category: entry.category, order: entry.order, hidden: !!entry.hidden } })
+    });
+  } catch (e) {}
+}
+
+async function deleteMetaFromServer(name) {
+  if (!hubEnabled() || !hubState) return;
+  try {
+    await fetch('/api/hub/state', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'deleteAppMeta', profileId: selectedProfileId, name })
+    });
+  } catch (e) {}
+}
+
+async function syncProfileMeta() {
+  if (!hubEnabled() || !hubState || !Array.isArray(hubState.appMeta) || !selectedProfileId) return;
+  const serverList = hubState.appMeta.map(e => ({ name: e.name, displayName: e.displayName || e.name, category: e.category || '', order: Number(e.order) || 0, hidden: !!e.hidden }));
+  if (!serverList.length) {
+    // New / empty profile: clear any meta leaked from a previous profile,
+    // so the editor shows discovered apps only, all uncategorized, all checked.
+    await clearAllMeta();
+    appMeta = {};
+  }
+  if (serverList.length) {
+    await clearAllMeta();
+    for (const entry of serverList) {
+      await new Promise((resolve) => {
+        const tx = db.transaction('meta', 'readwrite');
+        tx.objectStore('meta').put(entry);
+        tx.oncomplete = () => resolve();
+      });
+    }
+    appMeta = {};
+    serverList.forEach(e => { appMeta[e.name] = e; });
+    return;
+  }
+  const local = Object.values(appMeta);
+  if (!local.length) return;
+  try {
+    await fetch('/api/hub/state', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'setAppMetaBulk', profileId: selectedProfileId, entries: local.map(e => ({ name: e.name, displayName: e.displayName, category: e.category, order: e.order, hidden: !!e.hidden })) })
+    });
+  } catch (e) {}
+}
+
+// Web-served (http/https) vs opened as a local file (file:).
+function isWebServed() {
+  try {
+    const p = window.location && window.location.protocol;
+    return p === 'http:' || p === 'https:';
+  } catch (e) { return false; }
+}
+async function detectEnvironment() {
+  // If a server worked last time, say so while probing — and keep the
+  // folder prompt hidden until both probes have actually failed.
+  let lastMode = null;
+  try { lastMode = localStorage.getItem(LAST_MODE_KEY); } catch (e) {}
+  if (lastMode === 'node' || lastMode === 'shttp') {
+    const mt = document.getElementById('mode-text');
+    if (mt) mt.textContent = 'Checking server…';
+    const fn = document.getElementById('folder-notice');
+    if (fn) fn.style.display = 'none';
+  }
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 1200);
+
+    const res = await fetch('/api/list-apps', { signal: controller.signal });
+    clearTimeout(timeoutId);
+
+    if (res.ok) {
+      discoveryMode = 'node';
+      pickerManual = false;
+      try { localStorage.setItem(LAST_MODE_KEY, 'node'); } catch (e) {}
+      updateModeUI('Node Server API (/api/list-apps)');
+      return;
+    }
+  } catch (e) {
+    // API call failed or timed out -> try the plain file server next
+  }
+
+  // Simple HTTP Server: no app API, but it lists its root over
+  // /api/file/list (the same endpoint the video player uses).
+  try {
+    const controller2 = new AbortController();
+    const timeoutId2 = setTimeout(() => controller2.abort(), 1200);
+    const res2 = await fetch('/api/file/list?path=', { signal: controller2.signal });
+    clearTimeout(timeoutId2);
+    if (res2.ok) {
+      const data2 = await res2.json();
+      if (Array.isArray(data2)) {
+        discoveryMode = 'shttp';
+        pickerManual = false;
+        try { localStorage.setItem(LAST_MODE_KEY, 'shttp'); } catch (e) {}
+        updateModeUI('Simple HTTP Server (/api/file/list)');
+        return;
+      }
+    }
+  } catch (e) {
+    // Not a Simple HTTP Server either -> Fallback to client directory picker
+  }
+
+  if (isWebServed()) {
+    discoveryMode = 'web';
+    pickerManual = false;
+    updateModeUI('Web (same-directory probe)');
+  } else {
+    discoveryMode = 'picker';
+    pickerManual = false;
+    updateModeUI('Local Directory Picker');
+  }
+}
+
+function updateModeUI(text) {
+  const el = document.getElementById('mode-text');
+  if (el) el.textContent = 'Active: ' + text;
+  const note = document.getElementById('mode-note');
+  if (note) note.textContent = isWebServed()
+    ? 'Node Server → Simple HTTP Server → Same-directory probe. With no server, the Index lists the apps beside itself.'
+    : 'Node Server → Simple HTTP Server → Folder Picker. The folder is only a fallback when no server answers.';
+  // The toggle button names the mode it will switch to; the folder button
+  // only matters in picker mode (when a server answers, the folder is
+  // irrelevant).
+  const toggleBtn = document.getElementById('toggle-mode-btn');
+  if (toggleBtn) toggleBtn.textContent = toggleModeLabel();
+  const folderBtn = document.getElementById('choose-folder-btn');
+  if (folderBtn) folderBtn.style.display = discoveryMode === 'picker' ? '' : 'none';
+}
+
+function toggleModeLabel() {
+  if (discoveryMode === 'node') return 'Switch to Simple HTTP Server';
+  if (discoveryMode === 'shttp') return isWebServed() ? 'Switch to Web (same-directory probe)' : 'Switch to Folder Picker';
+  return 'Switch to Node Server';
+}
+
+// Shared tail after discovery changes: re-list apps, reload hub state on
+// the node server, and re-render whichever view is showing.
+async function refreshAfterDetection() {
+  await refreshDiscovered();
+  if (hubEnabled()) await loadHubState(); else hubState = null;
+  if (document.getElementById('config-view').style.display === 'block') {
+    renderConfig();
+  } else {
+    renderLauncher();
+  }
+}
+
+// Manual "the server is on now" recovery: re-run detection immediately.
+async function retryServer() {
+  await detectEnvironment();
+  await refreshAfterDetection();
+}
+
+// Background recovery while stuck in picker mode: if a server has started
+// answering, switch to it. Never runs after a manual toggle into picker.
+async function reprobeServer() {
+  if (discoveryMode !== 'picker' || pickerManual) return;
+  await detectEnvironment();
+  if (discoveryMode === 'picker') return;
+  await refreshAfterDetection();
+}
+
+async function toggleDiscoveryMode() {
+  if (discoveryMode === 'node') {
+    discoveryMode = 'shttp';
+    pickerManual = false;
+    updateModeUI('Simple HTTP Server (/api/file/list)');
+  } else if (discoveryMode === 'shttp') {
+    if (isWebServed()) {
+      discoveryMode = 'web';
+      pickerManual = false;
+      updateModeUI('Web (same-directory probe)');
+    } else {
+      discoveryMode = 'picker';
+      pickerManual = true;
+      updateModeUI('Local Directory Picker');
+    }
+  } else {
+    discoveryMode = 'node';
+    pickerManual = false;
+    updateModeUI('Node Server API (/api/list-apps)');
+  }
+  await refreshDiscovered();
+  if (hubEnabled()) await loadHubState(); else hubState = null;
+  if (document.getElementById('config-view').style.display === 'block') {
+    renderConfig();
+  } else {
+    renderLauncher();
+  }
+}
+
+// Restore the last picked folder (stored in this browser) when the server is down.
+async function restoreDirHandle() {
+  if (dirHandle) return true;
+  try {
+    const stored = await new Promise((resolve) => {
+      const tx = db.transaction('picker', 'readonly');
+      const req = tx.objectStore('picker').get('dirHandle');
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    });
+    if (!stored || !stored.handle) return false;
+    const perm = await stored.handle.queryPermission({ mode: 'read' });
+    if (perm !== 'granted') return false;
+    dirHandle = stored.handle;
+    return true;
+  } catch (e) { return false; }
+}
+
+async function fetchApps() {
+  if (discoveryMode === 'node') {
+    document.getElementById('folder-notice').style.display = 'none';
+    try {
+      const res = await fetch('/api/list-apps');
+      const data = await res.json();
+      return data.apps || [];
+    } catch (e) {
+      console.error('Node API list error:', e);
+      return [];
+    }
+  }
+
+  // Simple HTTP Server mode: list the server root over /api/file/list.
+  // Every .html file is an app — no plain-letter rule, no canonical-file
+  // requirement (deliberately looser than picker mode).
+  if (discoveryMode === 'shttp') {
+    document.getElementById('folder-notice').style.display = 'none';
+    try {
+      const res = await fetch('/api/file/list?path=', { cache: 'no-store' });
+      const data = await res.json();
+      if (!Array.isArray(data)) return [];
+      const apps = [];
+      data.forEach(entry => {
+        if (!entry || entry.directory) return;
+        if (typeof entry.name !== 'string') return;
+        if (!entry.name.endsWith('.html') || entry.name === 'index.html') return;
+        apps.push({ name: entry.name.slice(0, -5), file: entry.name });
+      });
+      apps.sort((a, b) => a.name.localeCompare(b.name));
+      return apps;
+    } catch (e) {
+      console.error('Simple HTTP list error:', e);
+      return [];
+    }
+  }
+
+  // Web-served with no server API: no listing and no folder — the
+  // same-directory probe in refreshDiscovered finds the apps.
+  if (discoveryMode === 'web') {
+    document.getElementById('folder-notice').style.display = 'none';
+    return [];
+  }
+
+  // Directory Picker Mode
+  if (!dirHandle) {
+    await restoreDirHandle();
+  }
+  if (!dirHandle) {
+    document.getElementById('folder-notice').style.display = 'flex';
+    return [];
+  }
+  document.getElementById('folder-notice').style.display = 'none';
+
+  const files = [];
+  const apps = [];
+  try {
+    for await (const entry of dirHandle.values()) {
+      if (entry.kind === 'file' && entry.name.endsWith('.html') && entry.name !== 'index.html') files.push(entry.name);
+    }
+    // Final version only, as on the server: a canonical plain-letters file
+    // must exist; lone versioned variants create no app.
+    files.forEach(fn => {
+      const base = fn.replace('.html', '');
+      if (!/^[a-zA-Z_-]+$/.test(base)) return;
+      apps.push({ name: base, file: fn });
+    });
+    apps.sort((a, b) => a.name.localeCompare(b.name));
+  } catch (e) {
+    console.error('Folder read error:', e);
+  }
+  return apps;
+}
+
+async function pickAppFolder() {
+  // Never on a web-served page: the picker browses the visitor's own
+  // device, which has nothing to do with the hosted apps.
+  if (isWebServed()) return;
+  try {
+    if ('showDirectoryPicker' in window) {
+      dirHandle = await window.showDirectoryPicker();
+      try { const tx = db.transaction('picker', 'readwrite'); tx.objectStore('picker').put({ key: 'dirHandle', handle: dirHandle }); } catch (e) {}
+      // The folder is only a fallback, never a sticky mode: re-decide
+      // discovery now (a server that answers wins over the folder).
+      await detectEnvironment();
+      await refreshAfterDetection();
+    } else {
+      alert('Directory Picker API is not supported in this browser.');
+    }
+  } catch (err) {
+    if (err.name !== 'AbortError') console.error(err);
+  }
+}
+
+// A discovered file starting with sk- is a sidekick, not an app, in
+// every mode. Split here, before rendering, so sidekicks never reach
+// the app list, config, or the profile editor.
+function isSidekick(name) { return name.indexOf('sk-') === 0; }
+
+// Same-directory discovery (v36): the Index also looks in its own
+// directory, in every mode. A static host (GitHub Pages) has no
+// directory listing, so the page probes for files directly — a plain
+// GET that answers 200 means the file is there. A probe that fails
+// (404, blocked fetch, a file:// page) just means "not present": it is
+// swallowed here and never surfaces as an error.
+const SAME_DIR_SIDEKICKS = ['sk-amortization.html', 'sk-calculator.html', 'sk-calendar.html', 'sk-converter.html'];
+const APP_LIST_FILE = 'apps.txt';
+function appEntryForFile(file) {
+  return { name: file.slice(0, -5), file };
+}
+async function probeFileExists(file) {
+  try {
+    const res = await fetch('./' + file);
+    return !!res.ok;
+  } catch (e) { return false; }
+}
+// The list file: one app filename per line; blank lines and lines
+// starting with # are ignored. Only plain .html filenames in this
+// directory count (no subdirectories, never index.html itself).
+function parseAppList(text) {
+  if (typeof text !== 'string') return [];
+  const out = [];
+  text.split(/\r?\n/).forEach(line => {
+    const name = line.trim();
+    if (!name || name.charAt(0) === '#') return;
+    if (!name.endsWith('.html') || name === 'index.html') return;
+    if (name.indexOf('/') >= 0 || name.indexOf('\\') >= 0) return;
+    if (out.indexOf(name) < 0) out.push(name);
+  });
+  return out;
+}
+async function probeSameDirectory() {
+  const found = [];
+  const seen = {};
+  const add = file => { if (!seen[file]) { seen[file] = true; found.push(appEntryForFile(file)); } };
+  for (const file of SAME_DIR_SIDEKICKS) {
+    if (await probeFileExists(file)) add(file);
+  }
+  // A missing list file is normal — skip it silently.
+  try {
+    const res = await fetch('./' + APP_LIST_FILE);
+    if (res.ok) {
+      const names = parseAppList(await res.text());
+      for (const file of names) {
+        if (await probeFileExists(file)) add(file);
+      }
+    }
+  } catch (e) { /* no list file — nothing to add */ }
+  return found;
+}
+async function refreshDiscovered() {
+  const all = await fetchApps();
+  // Merge in anything found in the Index's own directory (probed
+  // sidekicks + apps.txt entries), deduplicated by filename, then split
+  // sk- files out as sidekicks exactly as before.
+  const probed = await probeSameDirectory();
+  const seen = {};
+  all.forEach(a => { seen[a.file] = true; });
+  probed.forEach(a => { if (!seen[a.file]) { seen[a.file] = true; all.push(a); } });
+  all.sort((a, b) => a.name.localeCompare(b.name));
+  discoveredSidekicks = all.filter(a => isSidekick(a.name));
+  discoveredApps = all.filter(a => !isSidekick(a.name));
+}
+
+function fileForApp(name) {
+  const d = discoveredApps.find(a => a.name === name);
+  return d ? d.file : null;
+}
+
+// Display names from the apps list — these override the file name visually.
+const DEFAULT_DISPLAY_NAMES = {
+  'hub': 'Hub',
+  'actions': 'Actions',
+  'results': 'Results',
+  'scorecard': 'Scorecard',
+  'portfolio_xirr': 'Portfolio',
+  'smb-browser': 'Browser',
+  'taxestimator': 'Taxes',
+  'walker': 'Walker',
+  'tools': 'Tools',
+  'video-transcriber': 'Transcriber',
+  'split-viewer': 'Split',
+  'circle-pack-demo': 'Circle-pack',
+  'georgianchatdemo': 'Georgian chat',
+  'drift_history_mockup': 'Drift history',
+  'rebalancer_mockup': 'Rebalancer',
+  'player': 'Player'
+};
+function displayNameFor(name) {
+  return (appMeta[name] && appMeta[name].displayName) || DEFAULT_DISPLAY_NAMES[name] || name;
+}
+
+function isMissing(name) {
+  return !discoveredApps.some(a => a.name === name);
+}
+
+function nextOrderForCategory(category) {
+  const existing = Object.values(appMeta).filter(m => m.category === category && !m.hidden);
+  if (!existing.length) return 1;
+  return Math.max(...existing.map(m => m.order || 0)) + 1;
+}
+
+async function showConfig() {
+  try { if (!history.state || history.state.view !== 'config') history.pushState({ view: 'config' }, ''); } catch (e) {}
+  document.getElementById('launcher-view').style.display = 'none';
+  document.getElementById('config-view').style.display = 'block';
+  await refreshDiscovered();
+  if (hubEnabled()) await loadHubState();
+  renderConfig();
+}
+async function toggleConfig() {
+  if (document.getElementById('config-view').style.display === 'block') {
+    await showLauncher();
+  } else {
+    await showConfig();
+  }
+}
+async function showLauncherView() {
+  document.getElementById('config-view').style.display = 'none';
+  document.getElementById('launcher-view').style.display = 'block';
+  await refreshDiscovered();
+  if (hubEnabled()) await loadHubState();
+  renderLauncher();
+}
+async function showLauncher() {
+  try {
+    if (history.state && history.state.view === 'config') { history.back(); return; }
+  } catch (e) {}
+  await showLauncherView();
+}
+window.addEventListener('popstate', () => {
+  if (document.getElementById('config-view').style.display === 'block') showLauncherView();
+});
+
+// Sidekicks: discovered sk-*.html files render as icon tiles in a row
+// above the weather strip. Links obey the S/N open mode like apps, with
+// ?from=index appended so a sidekick can offer a way back to the Index
+// (a sidekick shows its "← Index" button only with that parameter;
+// public copies opened without it show nothing).
+const SIDEKICK_ICONS = {
+  'sk-amortization': { label: 'Amortization', icon: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="3" width="14" height="18" rx="2"/><line x1="8.5" y1="7.5" x2="15.5" y2="7.5"/><line x1="8.5" y1="12" x2="10.5" y2="12"/><line x1="13.5" y1="12" x2="15.5" y2="12"/><line x1="8.5" y1="16" x2="10.5" y2="16"/><line x1="13.5" y1="16" x2="15.5" y2="16"/></svg>' },
+  'sk-converter': { label: 'Converter', icon: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3"/><path d="M20 16H7l3 3"/></svg>' },
+};
+const SIDEKICK_DEFAULT_ICON = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>';
+function sidekickInfo(name) {
+  const mapped = SIDEKICK_ICONS[name];
+  if (mapped) return mapped;
+  const label = name.slice(3).split('-').map(w => w ? w.charAt(0).toUpperCase() + w.slice(1) : w).join(' ');
+  return { label, icon: SIDEKICK_DEFAULT_ICON };
+}
+function fileForSidekick(name) {
+  const d = discoveredSidekicks.find(a => a.name === name);
+  return d ? d.file : null;
+}
+function renderSidekickRow() {
+  const row = document.getElementById('sk-row');
+  if (!row) return;
+  row.innerHTML = '';
+  if (!discoveredSidekicks.length) { row.style.display = 'none'; return; }
+  row.style.display = 'flex';
+  discoveredSidekicks.forEach(sk => {
+    const info = sidekickInfo(sk.name);
+    const a = document.createElement('a');
+    a.className = 'sk-tile';
+    const f = fileForSidekick(sk.name);
+    if (f) { a.href = f + (f.indexOf('?') >= 0 ? '&from=index' : '?from=index'); a.target = openTarget(); a.rel = 'noopener'; }
+    const icon = document.createElement('span');
+    icon.className = 'sk-icon';
+    icon.innerHTML = info.icon;
+    a.appendChild(icon);
+    const label = document.createElement('span');
+    label.className = 'sk-label';
+    label.textContent = info.label;
+    a.appendChild(label);
+    row.appendChild(a);
+  });
+}
+
+function renderLauncher() {
+  const prof = currentProfile();
+  renderSidekickRow();
+  const el = document.getElementById('launcher-apps');
+  el.innerHTML = '';
+  const pl = document.createElement('div');
+  pl.className = 'cat-label';
+  pl.textContent = prof ? ('Profile: ' + prof.name) : 'No profile selected';
+  el.appendChild(pl);
+  // No profile: all discovered apps, grouped by their saved category
+  // (browser-local meta) — category groups A–Z, then genuinely
+  // uncategorized apps under "No category". Nothing is hidden.
+  if (!prof) {
+    const visible = discoveredApps.map(a => a.name).sort((a, b) => a.localeCompare(b));
+    const byCategory = {};
+    visible.forEach(n => {
+      const cat = (appMeta[n] && appMeta[n].category) || '';
+      if (!byCategory[cat]) byCategory[cat] = [];
+      byCategory[cat].push(n);
+    });
+    const cats = Object.keys(byCategory).filter(c => c !== '').sort();
+    if (byCategory['']) cats.push('');
+    cats.forEach(cat => {
+      const items = byCategory[cat].sort((a, b) => {
+        const oa = (appMeta[a] && appMeta[a].order) || 0;
+        const ob = (appMeta[b] && appMeta[b].order) || 0;
+        return (oa - ob) || a.localeCompare(b);
+      });
+      const label = document.createElement('div');
+      label.className = 'cat-label';
+      label.textContent = cat === '' ? 'No category' : cat;
+      el.appendChild(label);
+      const wrap = document.createElement('div');
+      wrap.className = 'chip-wrap';
+      items.forEach(n => {
+        const a = document.createElement('a');
+        a.className = 'chip';
+        const f = fileForApp(n);
+        if (f) { a.href = f; a.target = openTarget(); a.rel = 'noopener'; }
+        a.textContent = displayNameFor(n);
+        wrap.appendChild(a);
+      });
+      el.appendChild(wrap);
+    });
+    renderWeatherStrip();
+    return;
+  }
+  // Profile selected: launcher must match the profile editor exactly.
+  // Visible = checked in the editor: rule not false AND meta not hidden.
+  // Brand-new discovered apps with no meta/rule yet are visible.
+  const names = knownAppNames();
+  if (prof.rules) Object.keys(prof.rules).forEach(n => { if (!names.includes(n)) names.push(n); });
+  const visible = names.filter(n => !isSidekick(n) && profileVisible(n));
+  if (!visible.length) {
+    const label = document.createElement('div');
+    label.className = 'cat-label';
+    label.textContent = 'No apps visible for this profile — check some in config';
+    el.appendChild(label);
+    renderWeatherStrip();
+    return;
+  }
+  const byCategory = {};
+  visible.forEach(n => {
+    const cat = (appMeta[n] && appMeta[n].category) || '';
+    if (!byCategory[cat]) byCategory[cat] = [];
+    byCategory[cat].push(n);
+  });
+  const cats = Object.keys(byCategory).filter(c => c !== '').sort();
+  if (byCategory['']) cats.push('');
+  cats.forEach(cat => {
+    const items = byCategory[cat].sort((a, b) => {
+      const oa = (appMeta[a] && appMeta[a].order) || 0;
+      const ob = (appMeta[b] && appMeta[b].order) || 0;
+      return (oa - ob) || a.localeCompare(b);
+    });
+    const label = document.createElement('div');
+    label.className = 'cat-label';
+    label.textContent = cat === '' ? 'No category' : cat;
+    el.appendChild(label);
+    const wrap = document.createElement('div');
+    wrap.className = 'chip-wrap';
+    items.forEach(n => {
+      const missing = isMissing(n);
+      const el2 = document.createElement(missing ? 'span' : 'a');
+      el2.className = 'chip' + (missing ? ' missing' : '');
+      if (missing) el2.title = 'Not in server root — put the final version back in root to restore';
+      if (!missing) {
+        el2.href = fileForApp(n);
+        el2.target = openTarget();
+        el2.rel = 'noopener';
+      }
+      el2.textContent = displayNameFor(n);
+      wrap.appendChild(el2);
+    });
+    el.appendChild(wrap);
+  });
+  if (visible.some(n => isMissing(n))) {
+    const mn = document.createElement('div');
+    mn.className = 'cat-label';
+    mn.textContent = 'Missing apps are known from this profile but not in the server root — put the final version back in root to restore them.';
+    el.appendChild(mn);
+  }
+  renderWeatherStrip();
+}
+
+function renderConfig() {
+  if (hubEnabled() && hubState) {
+    document.getElementById('unsorted-section').innerHTML = '';
+    document.getElementById('categorized-config').innerHTML = '';
+    document.getElementById('hidden-section').innerHTML = '';
+    renderHubSettings();
+    renderProfileEditor();
+    return;
+  }
+  // --- Unsorted: brand new discovered files with no meta, plus meta entries with no category/not hidden ---
+  const brandNew = discoveredApps.filter(a => !appMeta[a.name]);
+  const metaUncategorized = Object.values(appMeta).filter(m => !m.category && !m.hidden && !isSidekick(m.name));
+
+  const unsortedEl = document.getElementById('unsorted-section');
+  unsortedEl.innerHTML = '';
+  if (brandNew.length || metaUncategorized.length) {
+    const box = document.createElement('div');
+    box.className = 'unsorted-box';
+    box.innerHTML = '<div class="unsorted-title">Uncategorized</div>';
+
+    brandNew.forEach(app => {
+      const row = document.createElement('div');
+      row.className = 'form-row';
+      row.innerHTML = `
+        <input type="text" placeholder="${app.name}" id="dn-${app.name}" value="${app.name}">
+        <input type="text" placeholder="Category" id="cat-${app.name}" list="cat-options">
+        <button class="action" onclick="saveNewApp('${app.name}')">Save</button>
+        <button class="hide-link" onclick="hideApp('${app.name}')">Hide</button>
+      `;
+      box.appendChild(row);
+    });
+
+    metaUncategorized.forEach(m => {
+      const missing = isMissing(m.name);
+      if (missing) {
+        const row = document.createElement('div');
+        row.className = 'cfg-row is-missing';
+        row.innerHTML = `<span class="cfg-name cfg-missing">${displayNameFor(m.name)}</span>`;
+        const btns = document.createElement('div');
+        btns.className = 'cfg-btns';
+        const forgetBtn = document.createElement('button');
+        forgetBtn.className = 'cfg-btn';
+        forgetBtn.textContent = 'Forget';
+        forgetBtn.onclick = () => forgetApp(m.name);
+        btns.appendChild(forgetBtn);
+        row.appendChild(btns);
+        box.appendChild(row);
+      } else {
+        const row = document.createElement('div');
+        row.className = 'form-row';
+        row.innerHTML = `
+          <input type="text" placeholder="${m.name}" id="dn-${m.name}" value="${displayNameFor(m.name)}">
+          <input type="text" placeholder="Category" id="cat-${m.name}" list="cat-options">
+          <button class="action" onclick="saveNewApp('${m.name}')">Save</button>
+          <button class="hide-link" onclick="hideApp('${m.name}')">Hide</button>
+        `;
+        box.appendChild(row);
+      }
+    });
+
+    const datalist = document.createElement('datalist');
+    datalist.id = 'cat-options';
+    [...new Set(Object.values(appMeta).map(m => m.category).filter(Boolean))].forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c;
+      datalist.appendChild(opt);
+    });
+    box.appendChild(datalist);
+    unsortedEl.appendChild(box);
+  }
+
+  // --- Categorized ---
+  const catEl = document.getElementById('categorized-config');
+  catEl.innerHTML = '';
+  const categorized = Object.values(appMeta).filter(m => m.category && !m.hidden && !isSidekick(m.name));
+  const byCategory = {};
+  categorized.forEach(m => {
+    if (!byCategory[m.category]) byCategory[m.category] = [];
+    byCategory[m.category].push({ meta: m, missing: isMissing(m.name) });
+  });
+
+  Object.keys(byCategory).sort().forEach(cat => {
+    const items = byCategory[cat].sort((a, b) => (a.meta.order || 0) - (b.meta.order || 0));
+    const catDiv = document.createElement('div');
+    catDiv.className = 'cfg-cat';
+
+    const header = document.createElement('div');
+    header.className = 'cfg-cat-header';
+    const title = document.createElement('div');
+    title.className = 'cfg-cat-title';
+    title.textContent = cat;
+    header.appendChild(title);
+    const renameBtn = document.createElement('button');
+    renameBtn.className = 'rename-btn';
+    renameBtn.textContent = 'Rename';
+    renameBtn.onclick = () => renameCategory(cat);
+    header.appendChild(renameBtn);
+    catDiv.appendChild(header);
+
+    items.forEach(({ meta, missing }, idx) => {
+      const row = document.createElement('div');
+      row.className = 'cfg-row' + (missing ? ' is-missing' : '');
+
+      const nameSpan = document.createElement('span');
+      nameSpan.className = 'cfg-name' + (missing ? ' cfg-missing' : '');
+      nameSpan.textContent = displayNameFor(meta.name);
+      row.appendChild(nameSpan);
+
+      const btns = document.createElement('div');
+      btns.className = 'cfg-btns';
+
+      if (!missing) {
+        const upBtn = document.createElement('button');
+        upBtn.className = 'order-btn';
+        upBtn.textContent = '\u2191';
+        upBtn.disabled = idx === 0;
+        upBtn.style.opacity = idx === 0 ? '0.3' : '1';
+        upBtn.onclick = () => moveApp(items, idx, -1);
+        btns.appendChild(upBtn);
+
+        const downBtn = document.createElement('button');
+        downBtn.className = 'order-btn';
+        downBtn.textContent = '\u2193';
+        downBtn.disabled = idx === items.length - 1;
+        downBtn.style.opacity = idx === items.length - 1 ? '0.3' : '1';
+        downBtn.onclick = () => moveApp(items, idx, 1);
+        btns.appendChild(downBtn);
+
+        const editBtn = document.createElement('button');
+        editBtn.className = 'cfg-btn';
+        editBtn.textContent = 'Edit';
+        editBtn.onclick = () => editApp(meta.name);
+        btns.appendChild(editBtn);
+
+        const removeBtn = document.createElement('button');
+        removeBtn.className = 'cfg-btn';
+        removeBtn.textContent = 'Remove';
+        removeBtn.onclick = () => removeFromCategory(meta.name);
+        btns.appendChild(removeBtn);
+      } else {
+        const forgetBtn = document.createElement('button');
+        forgetBtn.className = 'cfg-btn';
+        forgetBtn.textContent = 'Forget';
+        forgetBtn.onclick = () => forgetApp(meta.name);
+        btns.appendChild(forgetBtn);
+      }
+
+      row.appendChild(btns);
+      catDiv.appendChild(row);
+    });
+    catEl.appendChild(catDiv);
+  });
+
+  // --- Hidden ---
+  const hiddenEl = document.getElementById('hidden-section');
+  hiddenEl.innerHTML = '';
+  const hidden = Object.values(appMeta).filter(m => m.hidden && !isSidekick(m.name));
+  if (hidden.length) {
+    const box = document.createElement('div');
+    box.className = 'hidden-box';
+    box.innerHTML = '<div class="hidden-title">Hidden apps</div>';
+    hidden.forEach(m => {
+      const missing = isMissing(m.name);
+      const file = fileForApp(m.name);
+      const row = document.createElement('div');
+      row.className = 'cfg-row' + (missing ? ' is-missing' : '');
+      row.innerHTML = `<span class="cfg-name${missing ? ' cfg-missing' : ''}">${displayNameFor(m.name)}</span>`;
+      const btns = document.createElement('div');
+      btns.className = 'cfg-btns';
+      if (!missing && file) {
+        const openLink = document.createElement('a');
+        openLink.className = 'cfg-btn';
+        openLink.href = file;
+        openLink.target = openTarget();
+        openLink.rel = 'noopener';
+        openLink.textContent = 'Open';
+        openLink.style.textDecoration = 'none';
+        btns.appendChild(openLink);
+      }
+      const unhideBtn = document.createElement('button');
+      unhideBtn.className = 'cfg-btn';
+      unhideBtn.textContent = 'Unhide';
+      unhideBtn.onclick = () => unhideApp(m.name);
+      btns.appendChild(unhideBtn);
+      if (missing) {
+        const forgetBtn = document.createElement('button');
+        forgetBtn.className = 'cfg-btn';
+        forgetBtn.textContent = 'Forget';
+        forgetBtn.onclick = () => forgetApp(m.name);
+        btns.appendChild(forgetBtn);
+      }
+      row.appendChild(btns);
+      box.appendChild(row);
+    });
+    hiddenEl.appendChild(box);
+  }
+  renderHubSettings();
+}
+
+function moveApp(items, idx, direction) {
+  const swapIdx = idx + direction;
+  if (swapIdx < 0 || swapIdx >= items.length) return;
+  const a = items[idx].meta;
+  const b = items[swapIdx].meta;
+  const tempOrder = a.order;
+  a.order = b.order;
+  b.order = tempOrder;
+  Promise.all([saveMetaEntry(a), saveMetaEntry(b)]).then(() => {
+    appMeta[a.name] = a;
+    appMeta[b.name] = b;
+    renderConfig();
+  });
+}
+
+async function saveNewApp(name) {
+  const displayName = document.getElementById('dn-' + name).value.trim() || name;
+  const category = document.getElementById('cat-' + name).value.trim();
+  if (!category) {
+    document.getElementById('status').textContent = 'Category is required.';
+    return;
+  }
+  const order = nextOrderForCategory(category);
+  const entry = { name, displayName, category, order, hidden: false };
+  await saveMetaEntry(entry);
+  appMeta[name] = entry;
+  document.getElementById('status').textContent = '';
+  renderConfig();
+}
+
+function editApp(name) {
+  const m = appMeta[name];
+  const newName = prompt('Display name', m.displayName) || m.displayName;
+  const entry = { ...m, displayName: newName };
+  saveMetaEntry(entry).then(() => {
+    appMeta[name] = entry;
+    renderConfig();
+  });
+}
+
+function renameCategory(oldCat) {
+  const newCat = prompt('Rename category', oldCat);
+  if (!newCat || newCat.trim() === '' || newCat === oldCat) return;
+  const affected = Object.values(appMeta).filter(m => m.category === oldCat);
+  Promise.all(affected.map(m => {
+    const entry = { ...m, category: newCat.trim() };
+    appMeta[m.name] = entry;
+    return saveMetaEntry(entry);
+  })).then(renderConfig);
+}
+
+async function removeFromCategory(name) {
+  const m = appMeta[name];
+  const entry = { ...m, category: '', order: 0 };
+  await saveMetaEntry(entry);
+  appMeta[name] = entry;
+  renderConfig();
+}
+
+async function hideApp(name) {
+  const existing = appMeta[name] || { name, displayName: name, category: '', order: 0 };
+  const entry = { ...existing, hidden: true };
+  await saveMetaEntry(entry);
+  appMeta[name] = entry;
+  renderConfig();
+}
+
+async function unhideApp(name) {
+  const entry = { ...appMeta[name], hidden: false };
+  await saveMetaEntry(entry);
+  appMeta[name] = entry;
+  renderConfig();
+}
+
+async function forgetApp(name) {
+  if (!confirm('Forget "' + ((appMeta[name] && appMeta[name].displayName) || name) + '"? This removes it from your list entirely.')) return;
+  await deleteMetaEntry(name);
+  delete appMeta[name];
+  renderConfig();
+}
+
+async function manualRefresh() {
+  document.getElementById('status').textContent = 'Refreshing…';
+  await refreshDiscovered();
+  document.getElementById('status').textContent = '';
+  renderConfig();
+}
+
+function exportMeta() {
+  const blob = new Blob([JSON.stringify(appMeta, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'app-meta-backup.json';
+  a.click();
+}
+
+async function importMeta(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const text = await file.text();
+  try {
+    const data = JSON.parse(text);
+    for (const key in data) {
+      await saveMetaEntry(data[key]);
+    }
+    appMeta = await loadAllMeta();
+    renderConfig();
+    document.getElementById('status').textContent = 'Import complete.';
+  } catch (e) {
+    document.getElementById('status').textContent = 'Import failed: ' + e.message;
+  }
+}
+
+// --- Hub state (profiles, browser-local pick) ----------------------------
+let hubState = null;
+let selectedProfileId = null;
+const wxForecastCache = {};
+
+// --- Browser-local weather (non-node modes) ---------------------------------
+// On a plain file server there is no hub state, so the weather strip keeps
+// its cities and unit in this browser's localStorage instead.
+const WX_LOCAL_CITIES_KEY = 'index_wx_cities_v1';
+const WX_LOCAL_UNIT_KEY = 'index_wx_unit_v1';
+function wxLocalCities() {
+  try {
+    const raw = localStorage.getItem(WX_LOCAL_CITIES_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr.filter(c => c && isFinite(Number(c.lat)) && isFinite(Number(c.lon))) : [];
+  } catch (e) { return []; }
+}
+function wxSaveLocalCities(cities) {
+  try { localStorage.setItem(WX_LOCAL_CITIES_KEY, JSON.stringify(cities || [])); } catch (e) {}
+}
+function wxLocalUnit() {
+  try { const u = localStorage.getItem(WX_LOCAL_UNIT_KEY); return u === 'C' ? 'C' : 'F'; } catch (e) { return 'F'; }
+}
+function wxSaveLocalUnit(unit) {
+  try { localStorage.setItem(WX_LOCAL_UNIT_KEY, unit === 'C' ? 'C' : 'F'); } catch (e) {}
+}
+// The active city list: hub state in node mode, this browser otherwise.
+function wxCities() {
+  return hubEnabled() ? ((hubState && hubState.cities) || []) : wxLocalCities();
+}
+
+// Default city: first run in a browser with no cities stored seeds Chicago
+// once (flagged in localStorage, so removing all cities later sticks and
+// the prompt card shows instead of a re-seed).
+const WX_SEED_FLAG = 'index_wxSeeded';
+const DEFAULT_CITY = { name: 'Chicago', lat: 41.8781, lon: -87.6298, country: 'United States', admin1: 'Illinois' };
+async function seedDefaultCity() {
+  let seeded = false;
+  try { seeded = !!localStorage.getItem(WX_SEED_FLAG); } catch (e) { return; }
+  if (seeded) return;
+  if (hubEnabled()) {
+    if (!hubState) return; // state not loaded yet; try again next load
+    if ((hubState.cities || []).length) {
+      try { localStorage.setItem(WX_SEED_FLAG, '1'); } catch (e) {}
+      return;
+    }
+    await hubPost('setCities', { cities: [DEFAULT_CITY] });
+    // hubPost replaces hubState with the server's reply on success; if
+    // the save failed, hubState still has no cities — leave the flag
+    // unset so the seed is retried on the next load.
+    if (!hubState || !((hubState.cities || []).length)) return;
+  } else {
+    if (wxLocalCities().length) {
+      try { localStorage.setItem(WX_SEED_FLAG, '1'); } catch (e) {}
+      return;
+    }
+    wxSaveLocalCities([DEFAULT_CITY]);
+  }
+  try { localStorage.setItem(WX_SEED_FLAG, '1'); } catch (e) {}
+}
+
+function hubEnabled() { return discoveryMode === 'node'; }
+
+function currentProfile() {
+  if (!hubState || !selectedProfileId) return null;
+  return hubState.profiles.find(p => p.id === selectedProfileId) || null;
+}
+
+function loadSelectedProfile() {
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction('settings', 'readonly');
+      const req = tx.objectStore('settings').get('selectedProfile');
+      req.onsuccess = () => { selectedProfileId = req.result ? Number(req.result.value) || null : null; resolve(); };
+      req.onerror = () => resolve();
+    } catch (e) { resolve(); }
+  });
+}
+
+function setSelectedProfile(id) {
+  selectedProfileId = id ? Number(id) : null;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction('settings', 'readwrite');
+      tx.objectStore('settings').put({ key: 'selectedProfile', value: selectedProfileId });
+      tx.oncomplete = () => resolve();
+    } catch (e) { resolve(); }
+  });
+}
+
+function escapeHtml(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+}
+
+async function loadHubState() {
+  if (!hubEnabled()) { hubState = null; return; }
+  try {
+    const q = selectedProfileId ? '?profile=' + encodeURIComponent(selectedProfileId) : '';
+    const res = await fetch('/api/hub/state' + q, { signal: AbortSignal.timeout(8000) });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    hubState = await res.json();
+    if (selectedProfileId && !(hubState.profiles || []).some(p => p.id === selectedProfileId)) {
+      await setSelectedProfile(null);
+    }
+    await syncProfileMeta();
+  } catch (e) {
+    hubState = null;
+  }
+}
+
+async function hubPost(action, extra) {
+  const body = Object.assign({ action }, extra || {});
+  try {
+    const res = await fetch('/api/hub/state', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    if (!res.ok || data.error) throw new Error(data.error || ('HTTP ' + res.status));
+    hubState = data;
+  } catch (e) {
+    alert('Settings save failed: ' + (e.message || e));
+    return null;
+  }
+}
+
+// --- Weather strip (launcher) -------------------------------------------------
+function wxCodeLabel(code) {
+  const c = Number(code);
+  if (c === 0) return '☀ Clear';
+  if (c === 1) return '🌤 Mostly clear';
+  if (c === 2) return '⛅ Partly cloudy';
+  if (c === 3) return '☁ Overcast';
+  if (c === 45 || c === 48) return '🌫 Fog';
+  if (c >= 51 && c <= 57) return '🌦 Drizzle';
+  if (c >= 61 && c <= 67) return '🌧 Rain';
+  if (c >= 71 && c <= 77) return '🌨 Snow';
+  if (c >= 80 && c <= 82) return '🌦 Showers';
+  if (c >= 85 && c <= 86) return '🌨 Snow showers';
+  if (c >= 95) return '⛈ Storm';
+  return '';
+}
+
+function wxCityKey(c) { return c.lat.toFixed(2) + ',' + c.lon.toFixed(2); }
+
+function wxUnit() {
+  if (!hubEnabled()) return wxLocalUnit();
+  return (hubState && hubState.tempUnit === 'C') ? 'C' : 'F';
+}
+
+function wxTemp(c) {
+  const v = Number(c);
+  if (!isFinite(v)) return '—';
+  return (wxUnit() === 'F' ? Math.round(v * 9 / 5 + 32) : Math.round(v)) + '°';
+}
+
+async function wxSetUnit(unit) {
+  if (!hubEnabled()) { wxSaveLocalUnit(unit); renderWeatherStrip(); return; }
+  await hubPost('setTempUnit', { unit });
+  renderWeatherStrip();
+}
+
+// The °F/°C buttons live in the fixed top bar now, not in the strip:
+// keep their .on state in step with the active unit.
+function updateUnitButtons() {
+  const unit = wxUnit();
+  const f = document.getElementById('wx-unit-f');
+  const c = document.getElementById('wx-unit-c');
+  if (f) f.className = unit === 'F' ? 'on' : '';
+  if (c) c.className = unit === 'C' ? 'on' : '';
+}
+
+function wxHourLabel(t) {
+  const s = String(t);
+  return s.slice(11, 16) === '00:00' ? s.slice(5, 10) : s.slice(11, 16);
+}
+
+async function wxLoadForecast(city) {
+  const key = wxCityKey(city);
+  if (wxForecastCache[key]) return wxForecastCache[key];
+  let res;
+  if (!hubEnabled()) {
+    // No server: ask Open-Meteo directly, with the same query the server
+    // uses, so the response shape (and fillWxCard) is unchanged.
+    const latR = Math.round(Number(city.lat) * 100) / 100;
+    const lonR = Math.round(Number(city.lon) * 100) / 100;
+    res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + latR +
+      '&longitude=' + lonR +
+      '&current=temperature_2m,relative_humidity_2m,precipitation,weather_code' +
+      '&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code' +
+      '&hourly=temperature_2m,precipitation_probability,weather_code' +
+      '&timezone=auto&forecast_days=16');
+  } else {
+    res = await fetch('/api/weather/forecast?lat=' + city.lat + '&lon=' + city.lon);
+  }
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const data = await res.json();
+  if (data.error) throw new Error(data.error);
+  wxForecastCache[key] = data;
+  return data;
+}
+
+async function renderWeatherStrip() {
+  const el = document.getElementById('wx-strip');
+  if (!el) return;
+  updateUnitButtons();
+  const prof = currentProfile();
+  const cities = wxCities();
+  // Node mode: a profile that turned weather off stays off.
+  const wxOn = !hubEnabled() || (prof && prof.weatherEnabled !== false);
+  el.innerHTML = '';
+  if (!wxOn) { el.style.display = 'none'; return; }
+  el.style.display = 'block';
+  if (!cities.length) {
+    // No city yet: the strip still shows, with a prompt that opens the
+    // Weather Cities settings instead of a blank page.
+    const card = document.createElement('div');
+    card.className = 'wx-card wx-prompt';
+    card.innerHTML = '<div class="wx-head"><span class="wx-name">Weather \u2014 select a city</span></div>';
+    card.onclick = async () => {
+      await showConfig();
+      const box = document.getElementById('hub-weather-box');
+      if (box && box.scrollIntoView) box.scrollIntoView();
+    };
+    el.appendChild(card);
+    return;
+  }
+  cities.forEach((city, i) => {
+    const card = document.createElement('div');
+    card.className = 'wx-card';
+    card.dataset.key = wxCityKey(city);
+    card.innerHTML = `
+      <div class="wx-head" onclick="wxToggle(${i})">
+        <span class="wx-name">${escapeHtml(city.name)}</span>
+        <span class="wx-now">…</span>
+        <span class="wx-sub">…</span>
+        <span class="wx-caret" id="wx-caret-${i}">▾</span>
+      </div>
+      <div class="wx-detail" id="wx-detail-${i}"></div>`;
+    el.appendChild(card);
+    wxLoadForecast(city).then(data => {
+      fillWxCard(i, city, data);
+    }).catch(err => {
+      const subEl = card.querySelector('.wx-sub');
+      if (subEl) subEl.textContent = 'unavailable';
+    });
+  });
+}
+
+function fillWxCard(i, city, data) {
+  const card = document.getElementById('wx-strip').querySelectorAll('.wx-card')[i];
+  if (!card || card.dataset.key !== wxCityKey(city)) return;
+  const cur = data.current || {};
+  const daily = data.daily || {};
+  const nowEl = card.querySelector('.wx-now');
+  nowEl.textContent = wxTemp(cur.temperature_2m);
+  const subEl = card.querySelector('.wx-sub');
+  const rain = daily.precipitation_probability_max ? daily.precipitation_probability_max[0] : null;
+  subEl.textContent = wxCodeLabel(cur.weather_code) + ' · ' +
+    (cur.relative_humidity_2m != null ? cur.relative_humidity_2m + '% ' : '') +
+    (rain != null ? 'rain ' + rain + '%' : '');
+  if (document.getElementById('wx-detail-' + i).classList.contains('open')) {
+    wxRenderDetail(i, city, data);
+  }
+}
+
+function wxToggle(i) {
+  const det = document.getElementById('wx-detail-' + i);
+  if (!det) return;
+  const open = det.classList.toggle('open');
+  const caret = document.getElementById('wx-caret-' + i);
+  if (caret) caret.textContent = open ? '▴' : '▾';
+  if (!open) return;
+  const city = wxCities()[i];
+  if (!city) return;
+  const data = wxForecastCache[wxCityKey(city)];
+  if (data) { wxRenderDetail(i, city, data); return; }
+  wxLoadForecast(city).then(d => wxRenderDetail(i, city, d)).catch(e => {
+    det.innerHTML = '<div class="wx-err">Forecast unavailable.</div>';
+  });
+}
+
+function wxRenderDetail(i, city, data) {
+  const det = document.getElementById('wx-detail-' + i);
+  if (!det) return;
+  const hourly = data.hourly || {};
+  const daily = data.daily || {};
+  const now = new Date();
+  const curH = now.getHours();
+  const hrTimes = hourly.time || [];
+  let start = 0;
+  for (let k = 0; k < hrTimes.length; k++) {
+    if (Number(String(hrTimes[k]).slice(11, 13)) >= curH) { start = k; break; }
+  }
+  let html = '<div class="wx-hourly">';
+  const hrTemps = hourly.temperature_2m || [];
+  const hrRain = hourly.precipitation_probability || [];
+  const hrCodes = hourly.weather_code || [];
+  for (let k = start; k < Math.min(hrTimes.length, start + 12); k++) {
+    html += '<div class="wx-hour"><div class="h">' + escapeHtml(wxHourLabel(hrTimes[k])) + '</div>' +
+      '<div class="t">' + wxTemp(hrTemps[k]) + '</div>' +
+      '<div class="p">' + (hrRain[k] != null ? hrRain[k] + '%' : '') + '</div>' +
+      '<div class="h">' + wxCodeLabel(hrCodes[k]).split(' ')[0] + '</div></div>';
+  }
+  html += '</div>';
+  const days = Number(det.dataset.days || 7);
+  const times = daily.time || [];
+  const max = Math.min(times.length, days);
+  html += '<table class="wx-daily"><thead><tr><th>Day</th><th>Hi</th><th>Lo</th><th>Rain</th><th></th></tr></thead><tbody>';
+  for (let k = 0; k < max; k++) {
+    const dayLabel = k === 0 ? 'Today' : String(times[k]).slice(5, 10);
+    html += '<tr><td>' + dayLabel + '</td>' +
+      '<td>' + wxTemp(daily.temperature_2m_max[k]) + '</td>' +
+      '<td>' + wxTemp(daily.temperature_2m_min[k]) + '</td>' +
+      '<td>' + (daily.precipitation_probability_max[k] != null ? daily.precipitation_probability_max[k] + '%' : '—') + '</td>' +
+      '<td>' + wxCodeLabel(daily.weather_code[k]).split(' ')[0] + '</td></tr>';
+  }
+  html += '</tbody></table>';
+  html += '<div class="wx-days">';
+  [5, 7, 10].forEach(d => {
+    html += '<button class="' + (d === days ? 'on' : '') + '" onclick="wxSetDays(' + i + ',' + d + ')">' + d + '-day</button>';
+  });
+  html += '</div>';
+  det.innerHTML = html;
+}
+
+function wxSetDays(i, d) {
+  const det = document.getElementById('wx-detail-' + i);
+  if (!det) return;
+  det.dataset.days = d;
+  const city = wxCities()[i];
+  if (!city) return;
+  const data = wxForecastCache[wxCityKey(city)];
+  if (data) wxRenderDetail(i, city, data);
+}
+
+// --- Hub settings UI (config view) --------------------------------------------
+function renderHubSettings() {
+  const wxBox = document.getElementById('hub-weather-box');
+  const profBox = document.getElementById('hub-profiles-box');
+  const edBox = document.getElementById('hub-profile-editor-box');
+  const on = hubEnabled() && hubState;
+  // The weather box works in every mode (browser-local cities off-server);
+  // profiles and the profile editor stay node-only.
+  if (wxBox) wxBox.style.display = 'block';
+  if (profBox) profBox.style.display = on ? 'block' : 'none';
+  if (edBox) edBox.style.display = on ? 'block' : 'none';
+  renderCityList();
+  if (!on) return;
+  renderProfilesList();
+}
+
+function renderCityList() {
+  const el = document.getElementById('wx-city-list');
+  const cities = wxCities();
+  el.innerHTML = '';
+  if (!cities.length) {
+    el.innerHTML = hubEnabled()
+      ? '<div style="color:#aaa;font-size:12px;">No cities yet. Add one above; the strip shows on profiles with weather enabled.</div>'
+      : '<div style="color:#aaa;font-size:12px;">No cities yet. Add one above.</div>';
+    return;
+  }
+  cities.forEach((c, i) => {
+    const row = document.createElement('div');
+    row.className = 'hub-city';
+    const sub = [c.admin1, c.country].filter(Boolean).join(', ');
+    row.innerHTML = `<span style="font-size:13px;">${escapeHtml(c.name)} <span class="geo-sub">${escapeHtml(sub)}</span></span>`;
+    const btn = document.createElement('button');
+    btn.className = 'hub-btn danger';
+    btn.textContent = 'Remove';
+    btn.onclick = () => wxRemoveCity(i);
+    row.appendChild(btn);
+    el.appendChild(row);
+  });
+}
+
+async function wxRemoveCity(i) {
+  const cities = wxCities().slice();
+  cities.splice(i, 1);
+  if (!hubEnabled()) wxSaveLocalCities(cities);
+  else await hubPost('setCities', { cities });
+  renderCityList();
+  renderWeatherStrip();
+}
+
+function wxCityKeydown(event) {
+  if (event.key === 'Enter') wxCitySearch();
+}
+
+async function wxCitySearch() {
+  const input = document.getElementById('wx-city-input');
+  const q = input.value.trim();
+  const box = document.getElementById('wx-geo-results');
+  if (!q) { box.innerHTML = ''; return; }
+  box.innerHTML = '<div class="geo-sub" style="padding:6px 10px;">Searching…</div>';
+  try {
+    let data;
+    if (!hubEnabled()) {
+      // No server: ask Open-Meteo's geocoder directly and map each
+      // result to the shape the node path already uses.
+      const res = await fetch('https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(q) + '&count=8&language=en&format=json');
+      const raw = await res.json();
+      data = { results: (raw.results || []).map(r => ({ name: r.name, lat: r.latitude, lon: r.longitude, country: r.country || '', admin1: r.admin1 || '', timezone: r.timezone || '' })) };
+    } else {
+      const res = await fetch('/api/weather/geocode?q=' + encodeURIComponent(q));
+      data = await res.json();
+    }
+    if (data.error) throw new Error(data.error);
+    box.innerHTML = '';
+    if (!data.results || !data.results.length) {
+      box.innerHTML = '<div class="geo-sub" style="padding:6px 10px;">No matches.</div>';
+      return;
+    }
+    data.results.forEach(r => {
+      const item = document.createElement('div');
+      item.className = 'geo-item';
+      const sub = [r.admin1, r.country].filter(Boolean).join(', ');
+      item.innerHTML = `<span>${escapeHtml(r.name)} <span class="geo-sub">${escapeHtml(sub)}</span></span>`;
+      const add = document.createElement('button');
+      add.className = 'action';
+      add.style.padding = '4px 10px';
+      add.textContent = 'Add';
+      add.onclick = () => wxAddCity(r);
+      item.appendChild(add);
+      box.appendChild(item);
+    });
+  } catch (e) {
+    box.innerHTML = '<div class="wx-err" style="padding:6px 10px;">Search failed.</div>';
+  }
+}
+
+async function wxAddCity(r) {
+  const cities = wxCities().slice();
+  cities.push({ name: r.name, lat: r.lat, lon: r.lon, country: r.country, admin1: r.admin1 });
+  if (!hubEnabled()) wxSaveLocalCities(cities);
+  else await hubPost('setCities', { cities });
+  document.getElementById('wx-city-input').value = '';
+  document.getElementById('wx-geo-results').innerHTML = '';
+  renderCityList();
+  renderWeatherStrip();
+}
+
+function renderProfilesList() {
+  const pickSel = document.getElementById('hub-pick-select');
+  if (pickSel) {
+    const cur = currentProfile();
+    const cloneLabel = cur ? ('Clone ' + cur.name + '…') : 'Clone current profile…';
+    pickSel.innerHTML = '<option value="">No profile</option>' + (hubState.profiles || []).map(p => `<option value="${p.id}" ${p.id === selectedProfileId ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('') + '<option value="__clone__">' + escapeHtml(cloneLabel) + '</option><option value="__new__">New Empty profile…</option>';
+  }
+  const prof = currentProfile();
+  const rn = document.getElementById('hub-rename-btn');
+  const wl = document.getElementById('hub-weather-label');
+  const dl = document.getElementById('hub-delete-btn');
+  const wc = document.getElementById('hub-weather-checkbox');
+  if (rn) rn.style.display = prof ? '' : 'none';
+  if (wl) wl.style.display = prof ? 'flex' : 'none';
+  if (dl) dl.style.display = prof ? '' : 'none';
+  if (wc && prof) wc.checked = prof.weatherEnabled !== false;
+}
+function hubRenameSelected() { if (selectedProfileId) hubRenameProfile(selectedProfileId); }
+function hubDeleteSelected() { if (selectedProfileId) hubDeleteProfile(selectedProfileId); }
+async function hubToggleSelectedWeather(on) {
+  if (!selectedProfileId) return;
+  await hubPost('setProfileWeather', { profileId: selectedProfileId, weatherEnabled: on });
+  renderProfilesList();
+  renderWeatherStrip();
+}
+let _namePopupCb = null;
+function openNamePopup(title, defaultValue, cb) {
+  _namePopupCb = cb;
+  document.getElementById('name-popup-title').textContent = title;
+  const inp = document.getElementById('name-popup-input');
+  inp.value = defaultValue || '';
+  const pop = document.getElementById('name-popup');
+  pop.style.display = 'flex';
+  inp.focus(); inp.select();
+  inp.onkeydown = (e) => { if (e.key === 'Enter') closeNamePopup(true); if (e.key === 'Escape') closeNamePopup(false); };
+}
+function closeNamePopup(ok) {
+  const inp = document.getElementById('name-popup-input');
+  const cb = _namePopupCb; _namePopupCb = null;
+  document.getElementById('name-popup').style.display = 'none';
+  if (cb) cb(ok ? inp.value.trim() : null);
+}
+
+function knownAppNames() {
+  const names = new Set(discoveredApps.map(a => a.name));
+  Object.keys(appMeta).forEach(n => { if (!isSidekick(n)) names.add(n); });
+  return [...names].sort();
+}
+
+async function hubToggleApp(pid, app, visible) {
+  const p = hubState.profiles.find(x => x.id === pid);
+  if (!p) return;
+  const rules = Object.assign({}, p.rules);
+  rules[app] = !!visible;
+  await hubPost('setProfileRules', { profileId: pid, rules });
+  renderProfilesList();
+  renderWeatherStrip();
+}
+
+
+function profileVisible(name) {
+  const prof = currentProfile();
+  if (prof && prof.rules && name in prof.rules) return !!prof.rules[name];
+  const m = appMeta[name];
+  if (!m) return true;
+  return !m.hidden;
+}
+function peVisible(name) { return profileVisible(name); }
+async function peSetVisible(name, visible) {
+  if (hubEnabled() && !selectedProfileId) {
+    const ok = await ensureProfileForSave();
+    if (!ok) { renderConfig(); return; }
+  }
+  const existing = appMeta[name] || { name, displayName: name, category: '', order: 0 };
+  const entry = { ...existing, hidden: !visible };
+  await saveMetaEntry(entry);
+  appMeta[name] = entry;
+  const prof = currentProfile();
+  if (prof) {
+    const rules = Object.assign({}, prof.rules);
+    rules[name] = !!visible;
+    await hubPost('setProfileRules', { profileId: prof.id, rules });
+  }
+  renderConfig();
+}
+async function peSetCategory(name, value) {
+  if (value === '__new__') {
+    const cat = prompt('New category name');
+    if (!cat || !cat.trim()) { renderConfig(); return; }
+    value = cat.trim();
+  }
+  if (hubEnabled() && !selectedProfileId) {
+    const ok = await ensureProfileForSave();
+    if (!ok) { renderConfig(); return; }
+  }
+  const existing = appMeta[name] || { name, displayName: name, category: '', order: 0 };
+  const category = value === '' ? '' : value;
+  const entry = { ...existing, category, order: category ? nextOrderForCategory(category) : 0 };
+  await saveMetaEntry(entry);
+  appMeta[name] = entry;
+  renderConfig();
+}
+function renderProfileEditor() {
+  const el = document.getElementById('profile-editor');
+  const note = document.getElementById('pe-note');
+  if (!el) return;
+  el.innerHTML = '';
+  const prof = currentProfile();
+  if (note) note.textContent = prof ? ('Managing profile "' + prof.name + '". Checked = shows on the launcher. Use the category picker to move an app, or pick New category to create one. Changes save immediately.')
+    : 'No profile selected — these are all discovered apps, uncategorized, all visible. Change anything here and you will be asked to name a new profile.';
+  const noProf = !prof;
+  const emptyProf = !!prof && Object.keys(appMeta).length === 0;
+  const names = (noProf || emptyProf) ? discoveredApps.map(a => a.name).sort() : knownAppNames();
+  const cats = (noProf || emptyProf) ? [] : [...new Set(Object.values(appMeta).filter(m => !isSidekick(m.name)).map(m => m.category).filter(Boolean))].sort();
+  const groups = {};
+  cats.forEach(c => { groups[c] = []; });
+  const uncat = [];
+  names.forEach(n => {
+    const m = appMeta[n];
+    if (!noProf && m && m.category) { if (!groups[m.category]) groups[m.category] = []; groups[m.category].push(n); }
+    else uncat.push(n);
+  });
+  const renderGroup = (title, list, isCat) => {
+    const g = document.createElement('div');
+    g.className = 'pe-group';
+    const h = document.createElement('div');
+    h.className = 'pe-header';
+    const t = document.createElement('span');
+    t.className = 'pe-title';
+    t.textContent = title;
+    h.appendChild(t);
+    if (isCat) {
+      const rb = document.createElement('button');
+      rb.className = 'hub-btn';
+      rb.textContent = 'Rename';
+      rb.onclick = () => renameCategory(title);
+      h.appendChild(rb);
+    }
+    g.appendChild(h);
+    const grid = document.createElement('div');
+    grid.className = 'pe-grid';
+    list.sort((a, b) => {
+      const oa = (appMeta[a] && appMeta[a].order) || 0;
+      const ob = (appMeta[b] && appMeta[b].order) || 0;
+      return (oa - ob) || a.localeCompare(b);
+    }).forEach(n => {
+      const chip = document.createElement('span');
+      chip.className = 'pe-chip' + (((noProf || emptyProf) || peVisible(n)) ? '' : ' pe-off');
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = (noProf || emptyProf) ? true : peVisible(n);
+      cb.onchange = () => peSetVisible(n, cb.checked);
+      chip.appendChild(cb);
+      const nm = document.createElement('span');
+      nm.className = 'pe-name';
+      nm.textContent = displayNameFor(n);
+      if (isMissing(n)) nm.textContent += ' (missing)';
+      chip.appendChild(nm);
+      const sel = document.createElement('select');
+      const opt0 = document.createElement('option');
+      opt0.value = ''; opt0.textContent = 'Uncategorized';
+      sel.appendChild(opt0);
+      cats.forEach(c => {
+        const o = document.createElement('option');
+        o.value = c; o.textContent = c;
+        if (appMeta[n] && appMeta[n].category === c) o.selected = true;
+        sel.appendChild(o);
+      });
+      const optN = document.createElement('option');
+      optN.value = '__new__'; optN.textContent = 'New category…';
+      sel.appendChild(optN);
+      sel.onchange = () => peSetCategory(n, sel.value);
+      chip.appendChild(sel);
+      grid.appendChild(chip);
+    });
+    g.appendChild(grid);
+    el.appendChild(g);
+  };
+  Object.keys(groups).sort().forEach(c => renderGroup(c, groups[c], true));
+  renderGroup('Uncategorized', uncat, false);
+}
+async function hubSetProfileWeather(pid, on) {
+  await hubPost('setProfileWeather', { profileId: pid, weatherEnabled: on });
+  renderProfilesList();
+  renderWeatherStrip();
+}
+
+async function hubRenameProfile(pid) {
+  const p = hubState.profiles.find(x => x.id === pid);
+  if (!p) return;
+  const name = prompt('Profile name', p.name);
+  if (!name || !name.trim() || name.trim() === p.name) return;
+  try {
+    await hubPost('renameProfile', { profileId: pid, name: name.trim() });
+    renderProfilesList();
+  } catch (e) { alert(e.message); }
+}
+
+async function hubDeleteProfile(pid) {
+  const p = hubState.profiles.find(x => x.id === pid);
+  if (!p) return;
+  if (!confirm('Delete profile "' + p.name + '"? Other browsers using this profile will fall back to no profile on their next load.')) return;
+  try {
+    await hubPost('deleteProfile', { profileId: pid });
+    if (selectedProfileId === pid) { await setSelectedProfile(null); await loadHubState(); }
+    renderProfilesList();
+    renderConfig();
+    renderWeatherStrip();
+  } catch (e) { alert(e.message); }
+}
+
+async function hubUseProfile(pid) {
+  await setSelectedProfile(pid);
+  await loadHubState();
+  renderProfilesList();
+  renderLauncher();
+}
+
+async function hubPickChange() {
+  const sel = document.getElementById('hub-pick-select');
+  if (!sel) return;
+  if (sel.value === '__clone__') { await hubCloneProfile(); renderConfig(); return; }
+  if (sel.value === '__new__') { hubCreateProfilePopup(); return; }
+  const pid = sel.value ? Number(sel.value) : null;
+  await setSelectedProfile(pid);
+  await loadHubState();
+  renderConfig();
+}
+async function hubCloneProfile() {
+  const source = currentProfile();
+  if (!source) { alert('Pick a profile first to clone it.'); renderConfig(); return; }
+  let base = source.name + '-clone';
+  let name = base;
+  let n = 2;
+  while ((hubState.profiles || []).some(p => p.name === name)) { name = base + '-' + n; n++; }
+  const srcMeta = Object.values(appMeta).map(m => ({ name: m.name, displayName: m.displayName, category: m.category, order: m.order, hidden: !!m.hidden }));
+  const srcRules = Object.assign({}, source.rules);
+  const srcWeather = source.weatherEnabled !== false;
+  openNamePopup('Clone profile name', name, async (newName) => {
+    if (!newName) { renderConfig(); return; }
+    try {
+      await hubPost('createProfile', { name: newName });
+      const created = (hubState.profiles || []).filter(p => p.name === newName).sort((a, b) => b.id - a.id)[0];
+      if (!created) return;
+      if (srcMeta.length) await hubPost('setAppMetaBulk', { profileId: created.id, entries: srcMeta });
+      await hubPost('setProfileRules', { profileId: created.id, rules: srcRules });
+      await hubPost('setProfileWeather', { profileId: created.id, weatherEnabled: srcWeather });
+      await setSelectedProfile(created.id);
+      await loadHubState();
+      renderConfig();
+    } catch (e) { alert(e.message); renderConfig(); }
+  });
+}
+function hubCreateProfilePopup() {
+  openNamePopup('New profile name', '', async (name) => {
+    if (!name) { renderConfig(); return; }
+    try {
+      await hubPost('createProfile', { name });
+      const created = (hubState.profiles || []).filter(p => p.name === name).sort((a, b) => b.id - a.id)[0];
+      if (created) { await setSelectedProfile(created.id); await loadHubState(); }
+      renderConfig();
+    } catch (e) { alert(e.message); renderConfig(); }
+  });
+}
+async function hubUseSelectedProfile() {
+  await hubPickChange();
+}
+
+function getDevMode() {
+  try { return localStorage.getItem('devMode') === 'true'; } catch (e) { return false; }
+}
+// Dev mode lives on the top bar now (reachable before opening any app):
+// a button with the same .on styling as the other top-bar buttons.
+function toggleDevMode() {
+  const on = !getDevMode();
+  try { localStorage.setItem('devMode', on ? 'true' : 'false'); } catch (e) {}
+  applyDevMode();
+}
+function applyDevMode() {
+  const on = getDevMode();
+  const btn = document.getElementById('dev-mode-btn');
+  if (btn) btn.className = on ? 'on' : '';
+  if (typeof eruda !== 'undefined') {
+    if (on && !_erudaInitialized) {
+      eruda.init();
+      _erudaInitialized = true;
+    } else if (!on && _erudaInitialized) {
+      eruda.destroy();
+      _erudaInitialized = false;
+    } else if (on && _erudaInitialized) {
+      try { eruda.show(); } catch (e) {}
+    }
+  }
+}
+
+(async function init() {
+  try { history.replaceState({ view: 'launcher' }, ''); } catch (e) {}
+  db = await openDB();
+  appMeta = await loadAllMeta();
+  await loadSelectedProfile();
+  await detectEnvironment();
+  await refreshDiscovered();
+  if (hubEnabled()) await loadHubState();
+  await seedDefaultCity();
+  applyDevMode();
+  renderLauncher();
+  updateOpenModeUI();
+  // While no server answers, keep checking for one (every 15s, and when
+  // the page becomes visible or the window regains focus) so turning
+  // Simple HTTP Server on recovers without a reload.
+  setInterval(() => { reprobeServer(); }, 15000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) reprobeServer(); });
+  window.addEventListener('focus', () => { reprobeServer(); });
+})();
+</script>
+</body>
+</html>

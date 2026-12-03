@@ -1,0 +1,7 @@
+# apps.txt — one app filename per line. The Index reads this file from its
+# own directory, so apps listed here show up on hosts with no directory
+# listing (GitHub Pages). Lines starting with # and blank lines are ignored.
+sk-amortization.html
+sk-calculator.html
+sk-calendar.html
+sk-converter.html

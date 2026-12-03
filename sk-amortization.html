@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Amortization</title>
+<!-- SheetJS for Excel export (same CDN as the dummy) -->
+<script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { background: #121212; color: #eee; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; margin: 0; padding: 0; }
+  .v-pill { background: #2e7d5b; color: #fff; border-radius: 10px; padding: 2px 8px; font-size: 11px; vertical-align: middle; margin-left: 6px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: #888; font-size: 13px; margin-bottom: 16px; }
+
+
+  /* ---- Calculator view ---- */
+  #calc-view { display: none; padding: 16px; max-width: 1300px; margin: 0 auto; }
+  #calc-view.open { display: block; }
+  .head-row { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+  .input-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1.2rem 1.5rem; background: #1e1e1e; padding: 1.5rem; border-radius: 1rem; margin-bottom: 1.5rem; border: 1px solid #333; }
+  .input-group { display: flex; flex-direction: column; }
+  .input-group label { font-size: 0.85rem; font-weight: 600; color: #ccc; margin-bottom: 6px; }
+  .input-group input { background: #121212; border: 1px solid #555; color: #eee; border-radius: 10px; padding: 12px; font-size: 18px; width: 100%; }
+  .action-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 1.5rem; }
+  .btn { border: none; border-radius: 10px; padding: 14px 20px; font-size: 17px; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+  .btn-primary { background: #2e7d5b; color: #fff; }
+  .btn-export { background: #52a5e0; color: #fff; }
+  .btn-outline { background: #1e1e1e; border: 1px solid #555; color: #eee; }
+  .status-msg { color: #888; font-size: 15px; }
+  .summary-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 1.5rem; }
+  .summary-card { background: #1e1e1e; border: 1px solid #333; border-radius: 1rem; padding: 16px; }
+  .summary-card .label { font-size: 0.85rem; color: #aaa; margin-bottom: 4px; }
+  .summary-card .value { font-size: 1.4rem; font-weight: 700; }
+  .summary-card.savings { border-color: #2e7d5b; }
+  .summary-card.savings .value { color: #7ddba8; }
+  .table-wrapper { overflow-x: auto; border: 1px solid #333; border-radius: 1rem; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { padding: 10px 12px; text-align: right; border-bottom: 1px solid #2a2a2a; white-space: nowrap; }
+  th { background: #1e1e1e; color: #aaa; font-weight: 600; position: sticky; top: 0; }
+  td:first-child, th:first-child { text-align: left; }
+  td:nth-child(2), th:nth-child(2) { text-align: left; }
+  .footer-actions { margin-top: 10px; font-size: 0.85rem; color: #888; }
+  #resultsArea { display: none; }
+</style>
+</head>
+<body>
+<script>
+(function () {
+  try {
+    if (new URLSearchParams(location.search).get('from') !== 'index') return;
+    var b = document.createElement('a');
+    b.href = 'index.html';
+    b.textContent = '\u2190 Index';
+    b.style.cssText = 'position:fixed;top:8px;left:8px;z-index:9999;background:#1e1e1e;color:#eee;border:1px solid #444;border-radius:6px;padding:6px 10px;font:14px sans-serif;text-decoration:none;';
+    document.body.insertBefore(b, document.body.firstChild);
+  } catch (e) {}
+})();
+</script>
+
+
+
+<!-- ===== CALCULATOR ===== -->
+<div id="calc-view" class="open">
+  <div class="head-row">
+    <h1>Amortization</h1>
+  </div>
+  <div class="sub">One loan · fixed rate · extra monthly payments</div>
+
+  <div class="input-grid" id="inputGrid">
+    <div class="input-group">
+      <label for="loanAmount">Loan Amount ($)</label>
+      <input type="number" id="loanAmount" value="250000" step="1000" />
+    </div>
+    <div class="input-group">
+      <label for="interestRate">Annual Interest Rate (%)</label>
+      <input type="number" id="interestRate" value="6.5" step="0.01" />
+    </div>
+    <div class="input-group">
+      <label for="loanTerm">Loan Term (years)</label>
+      <input type="number" id="loanTerm" value="30" step="1" min="1" />
+    </div>
+    <div class="input-group">
+      <label for="startDate">Start Date</label>
+      <input type="date" id="startDate" value="2026-01-01" />
+    </div>
+    <div class="input-group">
+      <label for="extraPayment">Monthly Extra ($)</label>
+      <input type="number" id="extraPayment" value="100" step="10" />
+    </div>
+  </div>
+
+  <div class="action-bar">
+    <button class="btn btn-primary" id="calculateBtn">Calculate</button>
+    <button class="btn btn-export" id="exportValuesBtn">Export values (.xlsx)</button>
+    <button class="btn btn-export" id="exportFormulasBtn">Export formulas (.xlsx)</button>
+    <button class="btn btn-outline" id="resetStateBtn">Reset to defaults</button>
+    <span id="statusMsg" class="status-msg"></span>
+  </div>
+
+  <div id="resultsArea">
+    <div class="summary-cards" id="summaryCards"></div>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th><th>Date</th><th>Payment</th><th>Extra</th><th>Total Paid</th><th>Interest</th><th>Principal</th><th>Balance</th>
+          </tr>
+        </thead>
+        <tbody id="amortBody"></tbody>
+      </table>
+    </div>
+    <div class="footer-actions"><span id="rowCount">0</span> rows</div>
+  </div>
+</div>
+
+<script>
+(function() {
+  // ----- DOM refs -----
+  var loanAmount = document.getElementById('loanAmount');
+  var interestRate = document.getElementById('interestRate');
+  var loanTerm = document.getElementById('loanTerm');
+  var startDate = document.getElementById('startDate');
+  var extraPayment = document.getElementById('extraPayment');
+  var calculateBtn = document.getElementById('calculateBtn');
+  var exportValuesBtn = document.getElementById('exportValuesBtn');
+  var exportFormulasBtn = document.getElementById('exportFormulasBtn');
+  var resetBtn = document.getElementById('resetStateBtn');
+  var statusMsg = document.getElementById('statusMsg');
+  var resultsArea = document.getElementById('resultsArea');
+  var amortBody = document.getElementById('amortBody');
+  var summaryCards = document.getElementById('summaryCards');
+  var rowCount = document.getElementById('rowCount');
+  var STATE_KEY = 'amortState';
+
+
+  // ----- Helper: PMT -----
+  function pmt(rate, nper, pv) {
+    if (rate === 0) return pv / nper;
+    var factor = Math.pow(1 + rate, nper);
+    return (rate * pv * factor) / (factor - 1);
+  }
+
+  // ----- Main calculation (same math as the dummy) -----
+  function calculateAmortization() {
+    var P = parseFloat(loanAmount.value) || 0;
+    var annualRate = parseFloat(interestRate.value) || 0;
+    var years = parseFloat(loanTerm.value) || 1;
+    var extra = parseFloat(extraPayment.value) || 0;
+    var start = new Date(startDate.value + 'T00:00:00');
+    if (isNaN(start.getTime())) return null;
+
+    var monthlyRate = annualRate / 100 / 12;
+    var nper = Math.round(years * 12);
+    var minPayment = pmt(monthlyRate, nper, P);
+
+    var balance = P, month = 0, totalInterest = 0, totalPaid = 0;
+    var schedule = [];
+    while (balance > 0.005 && month < nper * 2) {
+      var interest = balance * monthlyRate;
+      var totalPayment = minPayment + extra;
+      var principal = totalPayment - interest;
+      if (principal > balance) { principal = balance; totalPayment = interest + principal; }
+      if (principal < 0) principal = 0;
+      balance -= principal;
+      totalInterest += interest;
+      totalPaid += totalPayment;
+      var currentDate = new Date(start);
+      currentDate.setMonth(currentDate.getMonth() + month);
+      schedule.push({
+        month: month + 1,
+        date: currentDate,
+        payment: minPayment,
+        extra: extra,
+        totalPayment: totalPayment,
+        interest: interest,
+        principal: principal,
+        balance: Math.max(0, balance)
+      });
+      month++;
+      if (balance <= 0.005) break;
+    }
+
+    // No-extra scenario, for comparison.
+    var balanceNoExtra = P, monthNo = 0, totalInterestNo = 0;
+    while (balanceNoExtra > 0.005 && monthNo < nper * 2) {
+      var interestNo = balanceNoExtra * monthlyRate;
+      var totalPmt = Math.min(minPayment, balanceNoExtra + interestNo);
+      var principalNo = totalPmt - interestNo;
+      if (principalNo > balanceNoExtra) principalNo = balanceNoExtra;
+      balanceNoExtra -= principalNo;
+      totalInterestNo += interestNo;
+      monthNo++;
+      if (balanceNoExtra <= 0.005) break;
+    }
+
+    return {
+      schedule: schedule,
+      minPayment: minPayment,
+      totalInterest: totalInterest,
+      totalPaid: totalPaid,
+      months: schedule.length,
+      payoffDate: schedule.length > 0 ? schedule[schedule.length - 1].date : null,
+      totalInterestNoExtra: totalInterestNo,
+      monthsNoExtra: monthNo,
+      interestSaved: totalInterestNo - totalInterest,
+      monthsSaved: monthNo - schedule.length,
+      inputs: { P: P, annualRate: annualRate, years: years, extra: extra, start: start, monthlyRate: monthlyRate, nper: nper }
+    };
+  }
+
+  // ----- Render results -----
+  function money(n) { return '$' + n.toFixed(2); }
+  function renderResults(result) {
+    if (!result || result.schedule.length === 0) { resultsArea.style.display = 'none'; return; }
+    resultsArea.style.display = 'block';
+    var savedMonths = result.monthsSaved > 0 ? result.monthsSaved : 0;
+    var savedInterest = result.interestSaved > 0 ? result.interestSaved : 0;
+    summaryCards.innerHTML =
+      '<div class="summary-card"><div class="label">Monthly Payment</div><div class="value">' + money(result.minPayment) + '</div></div>' +
+      '<div class="summary-card"><div class="label">Total Interest</div><div class="value">' + money(result.totalInterest) + '</div></div>' +
+      '<div class="summary-card"><div class="label">Payoff Date</div><div class="value">' + (result.payoffDate ? result.payoffDate.toLocaleDateString() : '—') + '</div></div>' +
+      '<div class="summary-card savings"><div class="label">Interest Saved</div><div class="value">' + money(savedInterest) + '</div><div style="font-size:0.8rem;color:#aaa;">' + savedMonths + ' months earlier</div></div>';
+    var html = '';
+    result.schedule.forEach(function (row) {
+      html += '<tr><td>' + row.month + '</td><td>' + row.date.toLocaleDateString() + '</td>' +
+        '<td>' + money(row.payment) + '</td><td>' + money(row.extra) + '</td><td>' + money(row.totalPayment) + '</td>' +
+        '<td>' + money(row.interest) + '</td><td>' + money(row.principal) + '</td><td>' + money(row.balance) + '</td></tr>';
+    });
+    amortBody.innerHTML = html;
+    rowCount.textContent = result.schedule.length;
+  }
+
+  function calculateAndShow() {
+    var result = calculateAmortization();
+    if (result) { renderResults(result); window._lastResult = result; }
+    else { resultsArea.style.display = 'none'; window._lastResult = null; }
+  }
+
+  // ----- Save / load inputs (auto-save, like Player Settings) -----
+  function saveState() {
+    try {
+      localStorage.setItem(STATE_KEY, JSON.stringify({
+        loanAmount: loanAmount.value, interestRate: interestRate.value,
+        loanTerm: loanTerm.value, startDate: startDate.value, extraPayment: extraPayment.value
+      }));
+    } catch (e) {}
+  }
+  function loadState() {
+    var raw = null;
+    try { raw = localStorage.getItem(STATE_KEY); } catch (e) {}
+    if (!raw) return;
+    try {
+      var s = JSON.parse(raw);
+      if (s.loanAmount != null) loanAmount.value = s.loanAmount;
+      if (s.interestRate != null) interestRate.value = s.interestRate;
+      if (s.loanTerm != null) loanTerm.value = s.loanTerm;
+      if (s.startDate) startDate.value = s.startDate;
+      if (s.extraPayment != null) extraPayment.value = s.extraPayment;
+    } catch (e) {}
+  }
+  function resetDefaults() {
+    loanAmount.value = '250000'; interestRate.value = '6.5'; loanTerm.value = '30';
+    startDate.value = '2026-01-01'; extraPayment.value = '100';
+    saveState();
+    calculateAndShow();
+    statusMsg.textContent = 'Reset to defaults.';
+  }
+
+  // ----- Export: values (static numbers, like the dummy) -----
+  function exportValues() {
+    if (!window._lastResult || window._lastResult.schedule.length === 0) { statusMsg.textContent = 'Calculate first.'; return; }
+    if (typeof XLSX === 'undefined') { statusMsg.textContent = 'Excel export needs internet (SheetJS did not load).'; return; }
+    var summary = window._lastResult;
+    var data = summary.schedule.map(function (row) {
+      return {
+        'Month': row.month,
+        'Date': row.date.toLocaleDateString(),
+        'Scheduled Payment': row.payment.toFixed(2),
+        'Extra Payment': row.extra.toFixed(2),
+        'Total Payment': row.totalPayment.toFixed(2),
+        'Interest': row.interest.toFixed(2),
+        'Principal': row.principal.toFixed(2),
+        'Balance': row.balance.toFixed(2)
+      };
+    });
+    data.push({ 'Month': '', 'Date': '', 'Scheduled Payment': '', 'Extra Payment': '', 'Total Payment': '', 'Interest': '', 'Principal': '', 'Balance': '' });
+    data.push({ 'Month': 'SUMMARY', 'Date': '', 'Scheduled Payment': '', 'Extra Payment': '', 'Total Payment': '', 'Interest': 'Total Interest: ' + money(summary.totalInterest), 'Principal': '', 'Balance': '' });
+    data.push({ 'Month': '', 'Date': '', 'Scheduled Payment': '', 'Extra Payment': '', 'Total Payment': '', 'Interest': 'Payoff Date: ' + (summary.payoffDate ? summary.payoffDate.toLocaleDateString() : '—'), 'Principal': '', 'Balance': '' });
+    var ws = XLSX.utils.json_to_sheet(data);
+    var wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Amortization');
+    XLSX.writeFile(wb, 'amortization_schedule_values.xlsx');
+    statusMsg.textContent = 'Exported values.';
+  }
+
+  // ----- Export: formulas (live cells; change an input and it recalculates) -----
+  // Layout: inputs in B3:B9, schedule header row 11, first schedule row 12.
+  // Columns: A Month, B Date, C Payment, D Extra, E Total Paid, F Interest, G Principal, H Balance.
+  // A cell is {f: formula, v: cached value, t: type, z: number format}.
+  var CURR_FMT = '"$"#,##0.00';
+  var DATE_FMT = 'mm/dd/yyyy';
+  function colLetter(n) { return String.fromCharCode(64 + n); }
+  function buildFormulaSheet(result) {
+    var inp = result.inputs;
+    var n = result.schedule.length;
+    var firstRow = 12;
+    var lastRow = firstRow + n - 1;
+    var ws = {};
+    function setCell(r, c, cell) { ws[colLetter(c) + r] = cell; }
+    function num(v) { return { t: 'n', v: v }; }
+    function curr(v) { return { t: 'n', v: v, z: CURR_FMT }; }
+    function currF(f, v) { return { t: 'n', f: f, v: v, z: CURR_FMT }; }
+    function dateF(f, v) { return { t: 'd', f: f, v: v, z: DATE_FMT }; }
+
+    ws['A1'] = { t: 's', v: 'Amortization Schedule' };
+    ws['A3'] = { t: 's', v: 'Loan Amount' }; setCell(3, 2, curr(inp.P));
+    ws['A4'] = { t: 's', v: 'Annual Interest Rate (%)' }; setCell(4, 2, num(inp.annualRate));
+    ws['A5'] = { t: 's', v: 'Loan Term (years)' }; setCell(5, 2, num(inp.years));
+    ws['A6'] = { t: 's', v: 'Monthly Extra' }; setCell(6, 2, curr(inp.extra));
+    ws['A7'] = { t: 's', v: 'Start Date' }; setCell(7, 2, { t: 'd', v: inp.start, z: DATE_FMT });
+    ws['A8'] = { t: 's', v: 'Monthly Rate' }; setCell(8, 2, { t: 'n', f: 'B4/100/12', v: inp.monthlyRate, z: '0.000000' });
+    ws['A9'] = { t: 's', v: 'Monthly Payment' }; setCell(9, 2, currF('ABS(PMT(B8,B5*12,B3))', result.minPayment));
+
+    var headers = ['Month', 'Date', 'Payment', 'Extra', 'Total Paid', 'Interest', 'Principal', 'Balance'];
+    headers.forEach(function (h, i) { setCell(11, i + 1, { t: 's', v: h }); });
+
+    for (var i = 0; i < n; i++) {
+      var r = firstRow + i;
+      var row = result.schedule[i];
+      var prevBal = (i === 0) ? '$B$3' : 'H' + (r - 1);
+      // Date: start date shifted by (month - 1).
+      setCell(r, 2, dateF('EDATE($B$7,A' + r + '-1)', row.date));
+      // Month number.
+      setCell(r, 1, num(row.month));
+      // Interest on the previous balance.
+      setCell(r, 6, currF(prevBal + '*$B$8', row.interest));
+      // Scheduled payment, capped at what is owed (balance + interest).
+      setCell(r, 3, currF('MIN($B$9,' + prevBal + '+F' + r + ')', row.payment));
+      // Extra, capped at what is left after the scheduled payment.
+      setCell(r, 4, currF('MIN($B$6,MAX(0,' + prevBal + '+F' + r + '-C' + r + '))', row.extra));
+      // Total paid.
+      setCell(r, 5, currF('C' + r + '+D' + r, row.totalPayment));
+      // Principal = total paid - interest.
+      setCell(r, 7, currF('E' + r + '-F' + r, row.principal));
+      // Balance = previous balance - principal.
+      setCell(r, 8, currF(prevBal + '-G' + r, row.balance));
+    }
+
+    var sumRow = lastRow + 2;
+    ws['A' + sumRow] = { t: 's', v: 'SUMMARY' };
+    ws['A' + (sumRow + 1)] = { t: 's', v: 'Total Interest' };
+    setCell(sumRow + 1, 6, currF('SUM(F' + firstRow + ':F' + lastRow + ')', result.totalInterest));
+    ws['A' + (sumRow + 2)] = { t: 's', v: 'Total Paid' };
+    setCell(sumRow + 2, 6, currF('SUM(E' + firstRow + ':E' + lastRow + ')', result.totalPaid));
+    ws['A' + (sumRow + 3)] = { t: 's', v: 'Payoff Date' };
+    setCell(sumRow + 3, 2, { t: 'd', v: result.payoffDate, z: DATE_FMT });
+
+    ws['!ref'] = 'A1:H' + (sumRow + 3);
+    ws['!cols'] = [{ wch: 8 }, { wch: 14 }, { wch: 16 }, { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 16 }];
+    return ws;
+  }
+  function exportFormulas() {
+    if (!window._lastResult || window._lastResult.schedule.length === 0) { statusMsg.textContent = 'Calculate first.'; return; }
+    if (typeof XLSX === 'undefined') { statusMsg.textContent = 'Excel export needs internet (SheetJS did not load).'; return; }
+    var ws = buildFormulaSheet(window._lastResult);
+    var wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Amortization');
+    XLSX.writeFile(wb, 'amortization_schedule_formulas.xlsx');
+    statusMsg.textContent = 'Exported formulas.';
+  }
+
+  // ----- Wire up -----
+  calculateBtn.addEventListener('click', calculateAndShow);
+  exportValuesBtn.addEventListener('click', exportValues);
+  exportFormulasBtn.addEventListener('click', exportFormulas);
+  resetBtn.addEventListener('click', resetDefaults);
+  [loanAmount, interestRate, loanTerm, startDate, extraPayment].forEach(function (el) {
+    el.addEventListener('input', function () { saveState(); calculateAndShow(); });
+    el.addEventListener('change', function () { saveState(); calculateAndShow(); });
+  });
+  loadState();
+})();
+</script>
+</body>
+</html>

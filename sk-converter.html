@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Currency Converter</title>
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f4f5f7;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 20px;
+        }
+
+        .app-card {
+            width: 100%;
+            max-width: 440px;
+            background: #ffffff;
+            border-radius: 28px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+            padding: 24px;
+            margin-top: 10px;
+        }
+
+        /* Top Action Header */
+        .top-nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+        }
+
+        .nav-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: #f1f4f8;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            cursor: pointer;
+            color: #334155;
+            transition: background 0.15s;
+        }
+
+        .nav-btn:hover {
+            background: #e2e8f0;
+        }
+
+        .nav-btn-center {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #e2e8f0;
+            border: none;
+            padding: 8px 18px;
+            border-radius: 22px;
+            font-weight: 600;
+            font-size: 15px;
+            color: #0f172a;
+        }
+
+        /* Source Input Box (Blue Outline) */
+        .source-card {
+            background: #f8fafc;
+            border: 2px solid #2563eb;
+            border-radius: 20px;
+            padding: 14px 16px;
+            margin-bottom: 16px;
+        }
+
+        .card-label {
+            font-size: 13px;
+            color: #64748b;
+            font-weight: 500;
+            margin-bottom: 6px;
+        }
+
+        .source-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .currency-selector {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            font-size: 18px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .currency-selector .flag {
+            font-size: 24px;
+        }
+
+        .input-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .amount-input {
+            border: none;
+            background: transparent;
+            text-align: right;
+            font-size: 26px;
+            font-weight: 700;
+            color: #0f172a;
+            width: 140px;
+            outline: none;
+        }
+
+        .clear-btn {
+            background: #cbd5e1;
+            color: #ffffff;
+            border: none;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        /* Target Cards List */
+        .target-cards-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .target-card {
+            background: #f8fafc;
+            border-radius: 20px;
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: relative;
+        }
+
+        .target-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .target-right {
+            text-align: right;
+        }
+
+        .target-value {
+            font-size: 22px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .rate-subtext {
+            font-size: 11px;
+            color: #94a3b8;
+            font-weight: 500;
+            margin-top: 2px;
+        }
+
+        .remove-card-btn {
+            background: none;
+            border: none;
+            color: #94a3b8;
+            font-size: 14px;
+            cursor: pointer;
+            padding: 4px;
+            margin-left: 6px;
+            transition: color 0.15s;
+        }
+
+        .remove-card-btn:hover {
+            color: #ef4444;
+        }
+
+        /* Add Currency Button */
+        .add-currency-btn {
+            width: 100%;
+            padding: 14px;
+            border: 2px dashed #cbd5e1;
+            border-radius: 20px;
+            background: transparent;
+            color: #2563eb;
+            font-weight: 600;
+            font-size: 15px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: background 0.15s;
+        }
+
+        .add-currency-btn:hover {
+            background: #f1f5f9;
+        }
+
+        /* Modal Base */
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.4);
+            z-index: 1000;
+            align-items: flex-end;
+            justify-content: center;
+        }
+
+        .modal.open {
+            display: flex;
+        }
+
+        .modal-content {
+            background: #ffffff;
+            width: 100%;
+            max-width: 440px;
+            border-top-left-radius: 24px;
+            border-top-right-radius: 24px;
+            padding: 24px 20px;
+            max-height: 75vh;
+            display: flex;
+            flex-direction: column;
+            animation: slideUp 0.2s ease-out;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+
+        .modal-header {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            color: #0f172a;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-close-btn {
+            background: #f1f5f9;
+            border: none;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-weight: 700;
+            color: #64748b;
+        }
+
+        .search-bar {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 15px;
+            outline: none;
+            margin-bottom: 12px;
+        }
+
+        .currency-list {
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .currency-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px;
+            border-radius: 12px;
+            cursor: pointer;
+        }
+
+        .currency-item:hover {
+            background: #f1f5f9;
+        }
+
+        .currency-item-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .currency-item-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .currency-item-country {
+            font-weight: 600;
+            font-size: 14px;
+            color: #0f172a;
+        }
+
+        .currency-item-name {
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        /* Source Info Modal Styling */
+        .info-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 16px;
+            margin-top: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .info-card p {
+            font-size: 14px;
+            color: #334155;
+            line-height: 1.5;
+        }
+
+        .info-card a {
+            color: #2563eb;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .info-card a:hover {
+            text-decoration: underline;
+        }
+
+        .info-meta {
+            font-size: 12px;
+            color: #64748b;
+            border-top: 1px solid #e2e8f0;
+            padding-top: 8px;
+            display: flex;
+            justify-content: space-between;
+        }
+    </style>
+</head>
+<body>
+<script>
+(function () {
+  try {
+    if (new URLSearchParams(location.search).get('from') !== 'index') return;
+    var b = document.createElement('a');
+    b.href = 'index.html';
+    b.textContent = '\u2190 Index';
+    b.style.cssText = 'position:fixed;top:8px;left:8px;z-index:9999;background:#1e1e1e;color:#eee;border:1px solid #444;border-radius:6px;padding:6px 10px;font:14px sans-serif;text-decoration:none;';
+    document.body.insertBefore(b, document.body.firstChild);
+  } catch (e) {}
+})();
+</script>
+
+
+    <div class="app-card">
+        <div class="top-nav">
+            <!-- Info Button -->
+            <button class="nav-btn" id="infoBtn" title="Currency Source Info">ℹ️</button>
+            <div class="nav-btn-center">
+                <span>⇆</span> Convert
+            </div>
+            <button class="nav-btn">👤</button>
+        </div>
+
+        <!-- Base Source Card -->
+        <div class="source-card">
+            <div class="card-label">You convert</div>
+            <div class="source-row">
+                <button class="currency-selector" id="sourceSelector">
+                    <span class="flag" id="sourceFlag">🇪🇺</span>
+                    <span id="sourceCode">EUR</span>
+                    <span>⌄</span>
+                </button>
+                <div class="input-group">
+                    <input type="number" class="amount-input" id="amountInput" value="100" />
+                    <button class="clear-btn" id="clearBtn">✕</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Selected Target Cards -->
+        <div class="target-cards-list" id="targetList"></div>
+
+        <!-- Add Card Button -->
+        <button class="add-currency-btn" id="addCurrencyBtn">
+            <span>＋</span> Add Currency Card
+        </button>
+    </div>
+
+    <!-- Currency Selection Modal -->
+    <div class="modal" id="currencyModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span id="modalTitle">Select Currency</span>
+                <button class="modal-close-btn" id="closeCurrencyModal">✕</button>
+            </div>
+            <input type="text" class="search-bar" id="searchInput" placeholder="Search country or currency..." />
+            <div class="currency-list" id="modalList"></div>
+        </div>
+    </div>
+
+    <!-- Info / Data Source Modal -->
+    <div class="modal" id="infoModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span>Rate Data Source</span>
+                <button class="modal-close-btn" id="closeInfoModal">✕</button>
+            </div>
+            <div class="info-card">
+                <p>Exchange rates are fetched real-time from the <strong>ExchangeRate API</strong> endpoint.</p>
+                <p>Rates are based on official central bank market reference figures and are updated regularly.</p>
+                <div class="info-meta">
+                    <span><strong>Provider:</strong> ExchangeRate API</span>
+                    <span id="lastUpdatedText"><strong>Updated:</strong> Just now</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const COUNTRY_DATA = [
+            { country: "United States", currency: "USD", currencyName: "US Dollar", flag: "🇺🇸" },
+            { country: "Eurozone", currency: "EUR", currencyName: "Euro", flag: "🇪🇺" },
+            { country: "United Kingdom", currency: "GBP", currencyName: "British Pound", flag: "🇬🇧" },
+            { country: "Japan", currency: "JPY", currencyName: "Japanese Yen", flag: "🇯🇵" },
+            { country: "Canada", currency: "CAD", currencyName: "Canadian Dollar", flag: "🇨🇦" },
+            { country: "Australia", currency: "AUD", currencyName: "Australian Dollar", flag: "🇦🇺" },
+            { country: "Switzerland", currency: "CHF", currencyName: "Swiss Franc", flag: "🇨🇭" },
+            { country: "China", currency: "CNY", currencyName: "Chinese Yuan", flag: "🇨🇳" },
+            { country: "Hong Kong", currency: "HKD", currencyName: "Hong Kong Dollar", flag: "🇭🇰" },
+            { country: "New Zealand", currency: "NZD", currencyName: "New Zealand Dollar", flag: "🇳🇿" },
+            { country: "Sweden", currency: "SEK", currencyName: "Swedish Krona", flag: "🇸🇪" },
+            { country: "South Korea", currency: "KRW", currencyName: "South Korean Won", flag: "🇰🇷" },
+            { country: "Singapore", currency: "SGD", currencyName: "Singapore Dollar", flag: "🇸🇬" },
+            { country: "Norway", currency: "NOK", currencyName: "Norwegian Krone", flag: "🇳🇴" },
+            { country: "Mexico", currency: "MXN", currencyName: "Mexican Peso", flag: "🇲🇽" },
+            { country: "India", currency: "INR", currencyName: "Indian Rupee", flag: "🇮🇳" },
+            { country: "Brazil", currency: "BRL", currencyName: "Brazilian Real", flag: "🇧🇷" },
+            { country: "Russia", currency: "RUB", currencyName: "Russian Ruble", flag: "🇷🇺" },
+            { country: "South Africa", currency: "ZAR", currencyName: "South African Rand", flag: "🇿🇦" },
+            { country: "Turkey", currency: "TRY", currencyName: "Turkish Lira", flag: "🇹🇷" },
+            { country: "Saudi Arabia", currency: "SAR", currencyName: "Saudi Riyal", flag: "🇸🇦" },
+            { country: "United Arab Emirates", currency: "AED", currencyName: "UAE Dirham", flag: "🇦🇪" },
+            { country: "Israel", currency: "ILS", currencyName: "Israeli Shekel", flag: "🇮🇱" },
+            { country: "Egypt", currency: "EGP", currencyName: "Egyptian Pound", flag: "🇪🇬" },
+            { country: "Nigeria", currency: "NGN", currencyName: "Nigerian Naira", flag: "🇳🇬" },
+            { country: "Kenya", currency: "KES", currencyName: "Kenyan Shilling", flag: "🇰🇪" },
+            { country: "Ghana", currency: "GHS", currencyName: "Ghanaian Cedi", flag: "🇬🇭" },
+            { country: "Morocco", currency: "MAD", currencyName: "Moroccan Dirham", flag: "🇲🇦" },
+            { country: "Tanzania", currency: "TZS", currencyName: "Tanzanian Shilling", flag: "🇹🇿" },
+            { country: "Uganda", currency: "UGX", currencyName: "Ugandan Shilling", flag: "🇺🇬" },
+            { country: "Pakistan", currency: "PKR", currencyName: "Pakistani Rupee", flag: "🇵🇰" },
+            { country: "Bangladesh", currency: "BDT", currencyName: "Bangladeshi Taka", flag: "🇧🇩" },
+            { country: "Sri Lanka", currency: "LKR", currencyName: "Sri Lankan Rupee", flag: "🇱🇰" },
+            { country: "Indonesia", currency: "IDR", currencyName: "Indonesian Rupiah", flag: "🇮🇩" },
+            { country: "Malaysia", currency: "MYR", currencyName: "Malaysian Ringgit", flag: "🇲🇾" },
+            { country: "Philippines", currency: "PHP", currencyName: "Philippine Peso", flag: "🇵🇭" },
+            { country: "Thailand", currency: "THB", currencyName: "Thai Baht", flag: "🇹🇭" },
+            { country: "Vietnam", currency: "VND", currencyName: "Vietnamese Dong", flag: "🇻🇳" },
+            { country: "Taiwan", currency: "TWD", currencyName: "Taiwan Dollar", flag: "🇹🇼" },
+            { country: "Czech Republic", currency: "CZK", currencyName: "Czech Koruna", flag: "🇨🇿" },
+            { country: "Hungary", currency: "HUF", currencyName: "Hungarian Forint", flag: "🇭🇺" },
+            { country: "Poland", currency: "PLN", currencyName: "Polish Zloty", flag: "🇵🇱" },
+            { country: "Denmark", currency: "DKK", currencyName: "Danish Krone", flag: "🇩🇰" },
+            { country: "Argentina", currency: "ARS", currencyName: "Argentine Peso", flag: "🇦🇷" },
+            { country: "Chile", currency: "CLP", currencyName: "Chilean Peso", flag: "🇨🇱" },
+            { country: "Colombia", currency: "COP", currencyName: "Colombian Peso", flag: "🇨🇴" },
+            { country: "Peru", currency: "PEN", currencyName: "Peruvian Sol", flag: "🇵🇪" }
+        ];
+
+        let baseCurrency = localStorage.getItem('app_baseCurrency') || 'EUR';
+        let targetCurrencies = JSON.parse(localStorage.getItem('app_targetCurrencies')) || ['MYR', 'PHP'];
+        let rates = {};
+        let modalMode = 'source';
+        let targetIndexToChange = null;
+        let lastFetchTime = null;
+
+        const amountInput = document.getElementById("amountInput");
+        const clearBtn = document.getElementById("clearBtn");
+        const targetList = document.getElementById("targetList");
+        const sourceFlag = document.getElementById("sourceFlag");
+        const sourceCode = document.getElementById("sourceCode");
+        const currencyModal = document.getElementById("currencyModal");
+        const infoModal = document.getElementById("infoModal");
+        const modalList = document.getElementById("modalList");
+        const modalTitle = document.getElementById("modalTitle");
+        const searchInput = document.getElementById("searchInput");
+        const addCurrencyBtn = document.getElementById("addCurrencyBtn");
+        const infoBtn = document.getElementById("infoBtn");
+        const lastUpdatedText = document.getElementById("lastUpdatedText");
+
+        function saveState() {
+            localStorage.setItem('app_baseCurrency', baseCurrency);
+            localStorage.setItem('app_targetCurrencies', JSON.stringify(targetCurrencies));
+        }
+
+        async function fetchRates() {
+            try {
+                const res = await fetch(`https://api.exchangerate.fun/latest?base=${baseCurrency}`);
+                const data = await res.json();
+                rates = data.rates || {};
+                lastFetchTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                lastUpdatedText.innerHTML = `<strong>Updated:</strong> ${lastFetchTime}`;
+                renderTargets();
+            } catch (err) {
+                console.error("Rates fetch error:", err);
+            }
+        }
+
+        function formatVal(val) {
+            return new Intl.NumberFormat('de-DE', { maximumFractionDigits: 3 }).format(val);
+        }
+
+        function renderSourceCard() {
+            const item = COUNTRY_DATA.find(c => c.currency === baseCurrency) || { flag: "🌍", currency: baseCurrency };
+            sourceFlag.textContent = item.flag;
+            sourceCode.textContent = item.currency;
+        }
+
+        function renderTargets() {
+            const amount = parseFloat(amountInput.value) || 0;
+            targetList.innerHTML = targetCurrencies.map((code, index) => {
+                const cur = COUNTRY_DATA.find(c => c.currency === code) || { flag: "🌍", currency: code };
+                const rate = rates[code] || 1;
+                const converted = amount * rate;
+
+                return `
+                    <div class="target-card">
+                        <div class="target-left">
+                            <button class="currency-selector" onclick="openModalForTargetChange(${index})">
+                                <span class="flag">${cur.flag}</span>
+                                <span>${code}</span>
+                                <span>⌄</span>
+                            </button>
+                        </div>
+                        <div class="target-right">
+                            <div class="target-value">${formatVal(converted)}</div>
+                            <div class="rate-subtext">1 ${baseCurrency} → ${rate.toFixed(4)} ${code}</div>
+                        </div>
+                        <button class="remove-card-btn" onclick="removeTargetCard(${index})" title="Remove card">✕</button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Target Card Actions
+        window.removeTargetCard = function(index) {
+            targetCurrencies.splice(index, 1);
+            saveState();
+            renderTargets();
+        };
+
+        window.openModalForTargetChange = function(index) {
+            modalMode = 'changeTarget';
+            targetIndexToChange = index;
+            modalTitle.textContent = "Change Target Currency";
+            openModal();
+        };
+
+        // Modal Logic
+        function openModal() {
+            currencyModal.classList.add("open");
+            searchInput.value = '';
+            renderModalList(COUNTRY_DATA);
+            setTimeout(() => searchInput.focus(), 50);
+        }
+
+        currencyModal.addEventListener("click", (e) => {
+            if (e.target === currencyModal) currencyModal.classList.remove("open");
+        });
+
+        infoModal.addEventListener("click", (e) => {
+            if (e.target === infoModal) infoModal.classList.remove("open");
+        });
+
+        document.getElementById("closeCurrencyModal").addEventListener("click", () => {
+            currencyModal.classList.remove("open");
+        });
+
+        document.getElementById("closeInfoModal").addEventListener("click", () => {
+            infoModal.classList.remove("open");
+        });
+
+        infoBtn.addEventListener("click", () => {
+            infoModal.classList.add("open");
+        });
+
+        document.getElementById("sourceSelector").addEventListener("click", () => {
+            modalMode = 'source';
+            modalTitle.textContent = "Select Source Currency";
+            openModal();
+        });
+
+        addCurrencyBtn.addEventListener("click", () => {
+            modalMode = 'add';
+            modalTitle.textContent = "Add Target Currency Card";
+            openModal();
+        });
+
+        function renderModalList(items) {
+            modalList.innerHTML = items.map(c => `
+                <div class="currency-item" onclick="handleCurrencySelect('${c.currency}')">
+                    <div class="currency-item-left">
+                        <span style="font-size: 22px;">${c.flag}</span>
+                        <div class="currency-item-info">
+                            <span class="currency-item-country">${c.country}</span>
+                            <span class="currency-item-name">${c.currencyName}</span>
+                        </div>
+                    </div>
+                    <strong>${c.currency}</strong>
+                </div>
+            `).join('');
+        }
+
+        window.handleCurrencySelect = function(code) {
+            if (modalMode === 'source') {
+                baseCurrency = code;
+                renderSourceCard();
+                fetchRates();
+            } else if (modalMode === 'add') {
+                if (!targetCurrencies.includes(code)) {
+                    targetCurrencies.push(code);
+                }
+                renderTargets();
+            } else if (modalMode === 'changeTarget') {
+                targetCurrencies[targetIndexToChange] = code;
+                renderTargets();
+            }
+            saveState();
+            currencyModal.classList.remove("open");
+        };
+
+        searchInput.addEventListener("input", (e) => {
+            const q = e.target.value.toLowerCase().trim();
+            const filtered = COUNTRY_DATA.filter(c => 
+                c.country.toLowerCase().includes(q) || 
+                c.currency.toLowerCase().includes(q) ||
+                c.currencyName.toLowerCase().includes(q)
+            );
+            renderModalList(filtered);
+        });
+
+        // Amount Input Listeners
+        amountInput.addEventListener("input", renderTargets);
+        clearBtn.addEventListener("click", () => {
+            amountInput.value = "";
+            renderTargets();
+        });
+
+        // Init
+        renderSourceCard();
+        fetchRates();
+    </script>
+</body>
+</html>
